@@ -225,8 +225,8 @@ const PNG = pattern(1024, 59);
 const MGBA = map({ 4: "mgba" });
 
 const statePart = (options = {}) => part({ kind: "state", payload: pattern(4096, 61), ...options });
-const screenshot = (id, payload = PNG, type = "image/png") =>
-  part({ id, kind: "screenshot", payload, extra: new Map([[6, type]]) });
+const screenshot = (id, payload = PNG, type = "image/png", aspect) =>
+  part({ id, kind: "screenshot", payload, extra: new Map([[6, type], ...(aspect ? [[15, aspect]] : [])]) });
 
 const emeraldState = bundle(map({ 0: "state", 1: "gba", 2: EMERALD, 3: map({ 2: "mgba", 4: "mgba" }), 7: TAKEN_AT }), [
   statePart({ id: 0, slot: 1 }),
@@ -883,6 +883,12 @@ export const valid = {
     [screenshot(0, pattern(4096, 83), "image/jpeg")],
   ),
 
+  // A SNES frame is 256 by 224 pixels, and a TV showed it at 4:3. The image
+  // keeps its own pixels, and `aspect` says how wide to show them.
+  "screenshot-with-aspect": bundle(map({ 0: "screenshot", 1: "snes", 3: map({ 2: "snes9x", 4: "snes9x" }) }), [
+    screenshot(0, pattern(1024, 97), "image/png", [4, 3]),
+  ]),
+
   // One game's in-game save beside a state and a screenshot of it. Each stays a
   // bundle of its own, so the in-game save's content hash does not move every
   // time a state is taken, and a collection is what puts them in one file.
@@ -1082,6 +1088,12 @@ export const invalid = {
     screenshot(1, pattern(16, 89)),
   ]),
   "screenshot-holding-a-save": bundle(map({ 0: "screenshot" }), [part()]),
+
+  // `aspect` is how wide an image shows, so it sits on a screenshot alone, and
+  // a side of no length is no ratio.
+  "aspect-on-a-save-part": bundle(map({ 0: "save", 1: "snes" }), [part({ extra: new Map([[15, [4, 3]]]) })]),
+  "aspect-with-zero-height": bundle(map({ 0: "screenshot" }), [screenshot(0, pattern(16, 59), "image/png", [4, 0])]),
+  "aspect-with-one-side": bundle(map({ 0: "screenshot" }), [screenshot(0, pattern(16, 59), "image/png", [4])]),
 
   // A `system` part is an entry on a card that belongs to no game, so it sits on
   // a card and nowhere else, says where on the card it goes, and names no game.
@@ -1364,6 +1376,10 @@ export const malformedDeterminism = {
 const innerSave = bundle(map({ 0: "save", 1: "psx", 2: MGS }), [part({ payload: pattern(16, 5) })]);
 
 export const malformedStructure = {
+  // A ratio has one spelling, its lowest terms, or one screenshot would have two
+  // content hashes.
+  "aspect-not-in-lowest-terms": bundle(map({ 0: "screenshot" }), [screenshot(0, pattern(16, 59), "image/png", [8, 6])]),
+
   // A `bundle` part's payload has to decode as a bundle at all, and as a shape
   // its holder may hold. This one is a plain save's bytes.
   "bundle-part-payload-not-a-bundle": card("psx", "ps1-mc", 131072, [
@@ -1597,7 +1613,7 @@ export const malformedStructure = {
 
 export const roundTrip = {
   // An integer key nobody has assigned yet, on a part and on the header.
-  "part-unknown-integer-key": bundle(map({ 0: "save" }), [part({ extra: new Map([[15, "later"]]) })]),
+  "part-unknown-integer-key": bundle(map({ 0: "save" }), [part({ extra: new Map([[16, "later"]]) })]),
   "header-unknown-integer-key": bundle(map({ 0: "save", 16: "later" }), [part()]),
 
   // A shape this version does not define. A decoder keeps the bundle, and

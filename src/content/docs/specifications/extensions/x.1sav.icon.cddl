@@ -12,8 +12,16 @@
 
 icon = {
     0 => still / animated, ; frames - in display order
-  ? 1 => png,              ; banner - the wider still image, where a format keeps one
+  ? 2 => aspect,           ; aspect - how wide each frame shows, over how tall
+  ? (
+      1 => png,            ; banner - the wider still image, where a format keeps one
+    ? 3 => aspect,         ; banner_aspect - the same, for the banner
+  )
 }
+
+; Width over height, in lowest terms: 4:3 is [4, 3] and never [8, 6]. That the
+; two share no factor is prose, since CDDL cannot compare one value with another.
+aspect = [width: uint .ge 1, height: uint .ge 1]
 
 ; A still icon is one frame, with no hold.
 still = [[png]]

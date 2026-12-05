@@ -298,6 +298,10 @@ export const extensions = {
       }),
       // The banner is a second picture beside the icon, not instead of it.
       "with-banner": map({ 0: [[pattern(64)]], 1: pattern(256) }),
+      // A frame and a banner can each show wider or narrower than their pixels,
+      // and since they are different sizes each has its own ratio.
+      "with-aspects": map({ 0: [[pattern(64)]], 1: pattern(256), 2: [4, 3], 3: [16, 9] }),
+      "frames-aspect-only": map({ 0: [[pattern(64)]], 2: [8, 7] }),
     },
     invalid: {
       // The icon is the whole of what this key carries, so a banner alone is a
@@ -327,7 +331,11 @@ export const extensions = {
       "animated-frame-without-hold": map({ 0: [[pattern(64), 250], [pattern(64, 2)]] }),
       "animated-without-holds": map({ 0: [[pattern(64)], [pattern(64, 2)]] }),
       "banner-as-text": map({ 0: [[pattern(64)]], 1: "banner.png" }),
-      "unknown-key": map({ 0: [[pattern(64)]], 2: "nope" }),
+      // The banner's ratio is the ratio of something, so it needs the banner.
+      "banner-aspect-without-banner": map({ 0: [[pattern(64)]], 3: [16, 9] }),
+      "aspect-with-zero-width": map({ 0: [[pattern(64)]], 2: [0, 3] }),
+      "aspect-with-one-side": map({ 0: [[pattern(64)]], 2: [4] }),
+      "unknown-key": map({ 0: [[pattern(64)]], 4: "nope" }),
       "not-a-map": pattern(64),
     },
   },

@@ -17,7 +17,7 @@ extension key is `any` and is never checked, which is deliberate rather than a g
 whatever form its catalog publishes. A decoder checks [`x.1sav.n64`](/specifications/extensions/x.1sav.n64/) against
 that key's own schema and its payload's length, which this schema leaves to it.
 
-This schema describes v0.11 exactly. An integer key it does not list fails validation, and so does a value it does not
+This schema describes v0.12 exactly. An integer key it does not list fails validation, and so does a value it does not
 list in a vocabulary the spec owns: a shape, a part `kind`, a card `format`, a `binding`, a `device_kind` or an
 `origin`. A shipped decoder is deliberately looser. It round-trips each of those, since the only thing one can be is a
 later version's; see
@@ -54,6 +54,7 @@ These rules are left to prose, since a schema cannot see them:
 - No two parts of one kind agreeing on `role`, `path` and `slot` at once, and no two parts of a device sharing a `role`.
 - A part's `game` or `source` differing from the header's, and a `bundle` part's index copies matching the inner header.
 - A state holding exactly one `state` part and at most one `screenshot`.
+- A screenshot's `aspect` in lowest terms.
 - A `system` part for a file's directory, ahead of the file's own.
 - A `dirent` as long as the format of the card it came from makes one, and a Controller Pak note's as 32 bytes.
 - A Neo Geo card's `system_area` being its 64-byte header block, and an N64 pak's its 32-byte label.

@@ -25,6 +25,18 @@ hold per frame. A format whose frames all run at one rate gives each frame that 
 `banner` is the wider still image a format keeps beside the icon rather than instead of it: a GameCube save's 96x32
 banner, a VMU's 72x56 eyecatch.
 
+## How it shows
+
+`aspect` is the ratio each frame shows at, as `[width, height]`, and `banner_aspect` is the banner's. They follow the
+same rules as a [screenshot's `aspect`](/specifications/screenshots/#how-it-shows), and are absent for the same reason:
+the producer does not know.
+
+- Each **MUST** be in lowest terms.
+- `banner_aspect` **MUST NOT** appear without `banner`.
+- A producer **SHOULD** set each when it knows the ratio the system showed that picture at.
+- A consumer **SHOULD** show a picture stretched to its ratio.
+- Where a ratio is absent, a consumer with no better guess **SHOULD** show each pixel square.
+
 ## Decoded to PNG
 
 A producer decodes to PNG. A PS1 icon is 4bpp against a 16-colour CLUT. A GameCube icon is RGB5A3 or CI8, depending on

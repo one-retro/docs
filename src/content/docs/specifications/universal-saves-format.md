@@ -4,11 +4,11 @@ description: A portable, self-describing CBOR container for retro console save f
 sidebar:
   label: Overview
   badge:
-    text: v0.11
+    text: v0.12
     variant: caution
 ---
 
-This is version 0.11 of this specification, and it is not yet stabilized. Expect breaking changes; until 1.0 they happen
+This is version 0.12 of this specification, and it is not yet stabilized. Expect breaking changes; until 1.0 they happen
 in place, under the same bundle tag.
 
 ## Changelog
@@ -18,6 +18,10 @@ moved. A version covers the format, the [common types](/specifications/common-ty
 [extension keys](/specifications/extensions/) these specifications own; a key belonging to a producer changes on that
 producer's schedule instead.
 
+- **0.12**, 2026-12-05. New: part key 15, [`aspect`](/specifications/screenshots/#how-it-shows), gives the ratio a
+  screenshot shows at, as width over height in lowest terms. Absent means unknown. A consumer stretches the image to it,
+  and where it is absent may guess one or show each pixel square. Extensions: `x.1sav.icon` carries the same ratio for
+  its frames, as `aspect`, and for its banner, as `banner_aspect`.
 - **0.11**, 2026-11-25. Breaking: a DS game card's save names `nds`, and its one `save` part holds the card's save chip
   in address order, as long as the chip, so a decoder rejects any other length. A producer fills a file left short with
   `0xFF`, makes no save from a file holding more than the chip and its padding, and carries a file whose chip it cannot
@@ -278,7 +282,7 @@ operation that depends on knowing: walking the parts, restoring a save, rebuildi
 is not the same as rejecting it, and only the second loses the bytes.
 
 The schema is the narrower of the two on purpose. It pins the six shapes this version defines, and every other list this
-spec owns, so validating against it says "this is a conforming 0.11 bundle" rather than "some decoder can read this".
+spec owns, so validating against it says "this is a conforming 0.12 bundle" rather than "some decoder can read this".
 [Additive integer keys](#additive-integer-keys) describes the same asymmetry.
 
 A bundle names its shape and a decoder reads it; what the parts then mean is that shape's document, and
