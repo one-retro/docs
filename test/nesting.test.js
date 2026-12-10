@@ -27,7 +27,7 @@ describe("nested bundles", () => {
     for (const [name, fixture] of Object.entries(valid)) {
       for (const { bundle: inner } of nestedEntries(fixture)) {
         assert.equal(inner.number, BUNDLE_TAG, `${name}: inner payload carries the bundle tag`);
-        assert.equal(inner.value.length, 2, `${name}: inner bundle is a 2-element array`);
+        assert.ok([2, 3].includes(inner.value.length), `${name}: inner bundle is the header, the parts and an archive`);
       }
     }
   });
@@ -121,7 +121,7 @@ describe("several saves for one game", () => {
 
   it("tells them apart by slot and path", () => {
     assert.notEqual(ff7[0].part.get(4), ff7[1].part.get(4));
-    assert.notEqual(ff7[0].part.get(3), ff7[1].part.get(3));
+    assert.notDeepEqual(ff7[0].part.get(3), ff7[1].part.get(3));
   });
 
   it("gives each one its own content hash", () => {

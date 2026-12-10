@@ -17,10 +17,11 @@ extension key is `any` and is never checked, which is deliberate rather than a g
 whatever form its catalog publishes. A decoder checks [`x.1sav.n64`](/specifications/extensions/x.1sav.n64/) against
 that key's own schema and its payload's length, which this schema leaves to it.
 
-This schema describes v0.12 exactly. An integer key it does not list fails validation, and so does a value it does not
-list in a vocabulary the spec owns: a shape, a part `kind`, a card `format`, a `binding`, a `device_kind` or an
-`origin`. A shipped decoder is deliberately looser. It round-trips each of those, since the only thing one can be is a
-later version's; see
+This schema describes v0.13 exactly. An integer key it does not list fails validation, and so does a value it does not
+list in a vocabulary the spec owns: a shape, a part `kind`, a card `format`, a `binding`, a `device_kind`, an `origin`,
+or an archive map's `alteration`, `battery`, credit role or relation. So does a fourth element in the top-level array,
+and a `null` in place of the archive. A shipped decoder is deliberately looser. It round-trips each of those, since the
+only thing one can be is a later version's; see
 [Rejecting a malformed bundle](/specifications/universal-saves-format/#rejecting-a-malformed-bundle). A schema for one
 version cannot state a rule about the next one, so that difference is expected rather than a gap.
 
@@ -37,9 +38,13 @@ the shape that holds it.
 
 [One encoding per bundle](/specifications/universal-saves-format/#one-encoding-per-bundle) is checked where a value can
 show it. Each part default fails when spelled out: `"save"` as a `kind` and `"primary"` as a `role` are excluded, and so
-is an empty `path`. An optional map, text or byte string fails when empty, and `utc_offset` fails at zero. A `bundle`
-part fails with a `content_type` or a `binding`, a `system` or `card-image` part with a `game`, and a part with
-`bound_to` but no `binding`.
+is a `path` of no segments. An optional map, text or byte string fails when empty, and `utc_offset` fails at zero. A
+`bundle` part fails with a `content_type` or a `binding`, a `system` or `card-image` part with a `game`, and a part with
+`bound_to` but no `binding`. A file in an archive map fails unless it carries exactly one of `size`, `part` and
+`attachment`, or with `hashes` beside `part` or `attachment`, and `reads` fails at zero. An archive map's date fails as
+text that is not EDTF level 1 or that carries a time of day, and an attachment fails without a `content_type`. A
+`filename` fails on a save part. A path fails as text rather than a list, and a segment fails empty, as `.` or `..`,
+with a `/` or a `\` in it, or past 255 bytes.
 
 These rules are left to prose, since a schema cannot see them:
 
@@ -49,8 +54,11 @@ These rules are left to prose, since a schema cannot see them:
   grows too fast with depth to be of use.
 - Parts in strictly ascending `id` order.
 - Text in NFC.
-- Each list of hash values holding at most one entry per algorithm, in ascending tag order: `rom_hashes`, and each file
-  in `firmware`.
+- Each list of one file's hash values holding at most one entry per algorithm, in ascending tag order: `rom_hashes`,
+  each file's in `firmware`, and a file's `hashes` in an archive map.
+- A path's segments running to at most 512 bytes together.
+- Each list keyed by path, `firmware` and an archive map's `files` and `attachments`, being in ascending order of path
+  with no path repeated.
 - No two parts of one kind agreeing on `role`, `path` and `slot` at once, and no two parts of a device sharing a `role`.
 - A part's `game` or `source` differing from the header's, and a `bundle` part's index copies matching the inner header.
 - A state holding exactly one `state` part and at most one `screenshot`.
@@ -64,6 +72,12 @@ These rules are left to prose, since a schema cannot see them:
 - An `n64dd` save's RAM area being one of the lengths its [disk types](/specifications/saves/#a-64dd-disk) give.
 - An `nds` save's `save` part being as long as one of the chips a [DS game card](/specifications/saves/#a-ds-game-card)
   carries.
+- Each name an archive map's `images` gives being an attachment in that map with an `image/` `content_type`, named once.
+  Each `attachment` a file names being an attachment in that map, and each `part` a part of the same bundle.
+- An archive map's `subjects`, and each list in its `relations`, being in ascending order with nothing repeated.
+- Each bundle held by one with a `restricted_until`, at any depth, carrying a `restricted_until` no earlier.
+- An EDTF date naming a month and a day the calendar has, and an interval neither ending before it starts nor naming one
+  date twice.
 - Part keys 7 and 8 making a part malformed even to a decoder, which ignores any other integer key it does not know.
 
 The rules on a page that defines an extension key other than `x.1sav.n64` bind a producer and no decoder, so none of

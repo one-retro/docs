@@ -11,9 +11,10 @@ Non-normative. Each entry points at the text that defines the term, and that tex
 
 ## Containers
 
-- **Bundle.** A complete `1SAV` document: the tag, the header and the array of parts. What a bundle _represents_ is
-  whatever its header says, so the word alone does not say whether you hold one save, one card or a collection. It is
-  the format's atomic unit and [means the same thing sliced out](/specifications/bundle/#nested-bundles) as in place.
+- **Bundle.** A complete `1SAV` document: the tag, the header, the array of parts, and an archive map where it has one.
+  What a bundle _represents_ is whatever its header says, so the word alone does not say whether you hold one save, one
+  card or a collection. It is the format's atomic unit and
+  [means the same thing sliced out](/specifications/bundle/#nested-bundles) as in place.
 - **Part.** One addressed entry inside a bundle, and not the atomic unit. Its
   [`kind`, `role` and `path`](/specifications/bundle/#part-map) fall back to defaults, and its `source` and `game` fall
   back to the header. So a part lifted out of its bundle loses most of what it meant.
@@ -50,9 +51,10 @@ long forms: in-game save and save state.
   [`state`, `screenshot`, `bundle`, `system`, `card-image` or `aux`](/specifications/bundle/#part-kinds).
 - **Role.** Which socket the bytes came out of, not what medium they are on. A controller pak is a card that lives in a
   controller. Names come from the [Save Roles registry](/registries/roles/).
-- **Path.** Where the bytes sat in the container they came from, as a relative path. On a card's `bundle` part it is the
-  name the card's directory holds, which is what tells two saves of one game apart. On a `system` part it is required,
-  and says where on the card the entry sits.
+- **Path.** Where the bytes sat in the container they came from, as a [list of segments](/specifications/bundle/#paths),
+  outermost first, none of them `.` or `..`. On a card's `bundle` part it is the name the card's directory holds, which
+  is what tells two saves of one game apart. On a `system` part it is required, and says where on the card the entry
+  sits.
 - **Slot.** A part's index in the container it came from: a card's directory slot, or an emulator's state slot. It is
   required where a container lets two entries share a name.
 - **`dirent`.** The container's directory entry for a part, carried verbatim as bytes. The format never says what a byte
@@ -99,6 +101,23 @@ Most normative rules name one of these, and which one is the whole meaning of th
   part.
 - **System entry.** A file or directory on a card that belongs to the card or the console rather than to any game,
   carried as a [`system` part](/specifications/cards/#system-entries).
+
+## Archives
+
+- **Archive map.** A bundle's record of what an archive knows about it beyond its bytes, after the parts as the third
+  element of its array: when the bytes were read and off what, who took part, and what others may do with them. Nothing
+  nested inherits it. See [Archives](/specifications/archives/).
+- **Item.** The one physical thing a bundle's bytes were read off: this cartridge, this card, this console. Not its
+  format, which the [`card` map](/specifications/bundle/#card-map) gives, and not its game.
+- **Attachment.** A file an archive keeps beside a bundle, in its archive map rather than as a part: a name, a
+  `content_type` and the bytes. Metadata, never read to restore anything. Bytes a consumer needs go in an `aux` part
+  instead. See [Attachments](/specifications/bundle/#attachments).
+- **Capture.** Reading the bytes off an item or out of a file. `captured_at` is when, and `reads` how many times the
+  same bytes came back. Not assembling the bundle, which is `bundled_at`.
+- **Alteration.** Whatever changed the bytes after the game wrote them. Putting a payload in the order this spec gives
+  it is not one. See [`alteration`](/specifications/bundle/#2-archive-map).
+- **EDTF date.** A date known to a day or less, written as text in the Extended Date/Time Format, such as `"1999~"` for
+  about 1999. A moment known to the second is an epoch time instead. See [Dates](/specifications/bundle/#dates).
 
 ## Names
 

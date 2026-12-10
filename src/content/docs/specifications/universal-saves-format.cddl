@@ -1,6 +1,6 @@
 ; ============================================================================
 ; 1SAV - Universal Saves Format
-; Spec version 0.12: not yet stabilized, expect breaking changes.
+; Spec version 0.13: not yet stabilized, expect breaking changes.
 ;
 ; CDDL per RFC 8610. This file is the shape of a bundle and nothing else.
 ; Why the shape is what it is:  /specifications/universal-saves-format/
@@ -13,18 +13,20 @@
 ; ---- File framing ----------------------------------------------------------
 saves-file = #6.827539798(bundle)   ; tag reads "1SAV" from byte 1 of the file
 
-; Each shape pairs its header with the parts it may hold. A save, a state and a
-; screenshot hold no `bundle` part, and a device and a collection hold nothing
-; else. Which shapes those nested bundles may be is prose: CDDL's `.cbor` could
-; check it, but a reference validator's report on a rejected nested bundle
-; grows too fast with depth to be of use.
+; Each shape pairs its header with the parts it may hold, and any shape may
+; carry an archive map after its parts. A save, a state and a screenshot hold no
+; `bundle` part, and a device and a collection hold nothing else. Which shapes
+; those nested bundles may be is prose: CDDL's `.cbor` could check it, but a
+; reference validator's report on a rejected nested bundle grows too fast with
+; depth to be of use.
 bundle = save-bundle / card-bundle / device-bundle / collection-bundle
        / state-bundle / screenshot-bundle
 
 ; Integer keys belong to the spec; text keys belong to producers. This schema
-; describes v0.12 exactly, so an integer key it does not list fails validation,
+; describes v0.13 exactly, so an integer key it does not list fails validation,
 ; and so does a value it does not list in a vocabulary the spec owns: a shape,
-; a card format, a binding. A decoder is looser on purpose: it parses and
+; a card format, a binding. So does an element past [2] in the top-level array,
+; and a null in its place. A decoder is looser on purpose: it parses and
 ; round-trips each, since each is a later version's. See the spec.
 
 ; ---- [0] Header ------------------------------------------------------------
@@ -37,7 +39,7 @@ bundle = save-bundle / card-bundle / device-bundle / collection-bundle
 ; entirely that producer's: any CBOR value, of any shape, never inspected here.
 
 ; One game's in-game save, as the medium stored it.
-save-bundle = [save-header, [+ (card-image-part / part)]]
+save-bundle = [save-header, [+ (card-image-part / part)], ? archive]
 
 save-header = {
     0 => "save",
@@ -49,7 +51,7 @@ save-header = {
 ; One memory card. The `card` map is what makes it one, so it is required here
 ; and admitted nowhere else. Its parts are its saves, the entries on it that
 ; belong to no game, and anything kept beside them, but never a bare save.
-card-bundle = [card-header, [+ (card-entry / system-part / card-image-part / card-part)]]
+card-bundle = [card-header, [+ (card-entry / system-part / card-image-part / card-part)], ? archive]
 
 card-header = {
     0 => "card",
@@ -63,7 +65,7 @@ card-header = {
 ; or a save in a socket a role names. `system` is required, which is what
 ; tells a device from a collection; `game` is absent, since the components hold
 ; saves for many.
-device-bundle = [device-header, [+ device-component]]
+device-bundle = [device-header, [+ device-component], ? archive]
 
 device-header = {
     0 => "device",
@@ -73,7 +75,7 @@ device-header = {
 
 ; Bundles of any other shape in one file. A collection has nothing of its own
 ; to say, so `system`, `game` and `card` are all absent.
-collection-bundle = [collection-header, [+ collection-entry]]
+collection-bundle = [collection-header, [+ collection-entry], ? archive]
 
 collection-header = {
     0 => "collection",
@@ -83,7 +85,7 @@ collection-header = {
 ; One save state: an emulator's snapshot of a running game, which only the core
 ; that took it loads. So `source` is required, and has to name that core, or the
 ; app where nothing runs one.
-state-bundle = [state-header, [+ (state-part / screenshot-part / card-image-part / part)]]
+state-bundle = [state-header, [+ (state-part / screenshot-part / card-image-part / part)], ? archive]
 
 state-header = {
     0 => "state",
@@ -101,7 +103,7 @@ names-core = { 4 => any, * any => any }
 names-app = { 2 => any, * any => any }
 
 ; One screenshot, on its own. Its only part is the image.
-screenshot-bundle = [screenshot-header, [screenshot-part]]
+screenshot-bundle = [screenshot-header, [screenshot-part], ? archive]
 
 screenshot-header = {
     0 => "screenshot",
@@ -140,8 +142,15 @@ taken-with-map = {
 byte-order = "little" / "big"
 word-size = 32 / 64
 
-; Each file by the path the core loads it from, and its hash values.
-firmware = { + path => rom-hashes }
+; Each file the machine booted, by the path the core loads it from, and its
+; hash values. That the files are in ascending order of path, each path once,
+; is prose.
+firmware = [+ firmware-file]
+
+firmware-file = {
+    0 => path,          ; path
+    1 => rom-hashes,    ; hashes
+}
 
 ; BCP 47, in its canonical case: a language, then a script, then a region.
 language-tag = tstr .regexp "[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?"
@@ -171,7 +180,12 @@ game-map = {
 ; reverse-DNS resolver name ("com.1retro", "org.hasheous", ...) => this game's
 ; id in that catalog, an integer or a string per catalog. The name is minted the
 ; same way an extension key is, so it is checked the same way.
-game-ids = {
+game-ids = catalog-ids
+
+; A catalog's reverse-DNS name => an entry's id in it, in whatever form that
+; catalog publishes. The archive map keys its own ids, an item's and a person's
+; the same way.
+catalog-ids = {
   + reverse-dns => uint / filled-text,
 }
 
@@ -211,19 +225,25 @@ card = {
 ; ---- [1] Parts -------------------------------------------------------------
 ; An ordinary part: a save, an `aux` blob, or a kind a producer minted. "save"
 ; is the default, written by leaving key 1 out.
-part = {
+part = save-part / aux-part
+
+save-part = {
   0 => uint,          ; id
-  ? 1 => part-kind,   ; kind     (absent means "save")
+  part-fields,
+}
+
+; An `aux` part, or a kind a producer minted, which a consumer that does not
+; know it handles as `aux`. Either may name the file its bytes go by.
+aux-part = {
+  0 => uint,          ; id
+  1 => part-kind,     ; kind
+  ? 16 => path,       ; filename (the name its bytes go by as a file)
   part-fields,
 }
 
 ; A card's own parts carry a kind: a bare save on a card is a save flattened
 ; out of the bundle it belongs in.
-card-part = {
-  0 => uint,          ; id
-  1 => part-kind,     ; kind
-  part-fields,
-}
+card-part = aux-part
 
 part-fields = (
   ? 2 => part-role,   ; role     (absent means "primary")
@@ -367,6 +387,128 @@ bound = (
 ; dedup have one answer rather than a choice.
 sha256-hash = #6.18540(bstr .size 32)
 
+; ---- [2] Archive -----------------------------------------------------------
+; What an archive records about a bundle beyond its bytes, after the parts so a
+; consumer that only restores them stops before it. Every key is optional, and
+; a map with nothing in it is left out, along with the element.
+; `restricted_until` binds everything the bundle holds, at any depth, and each
+; bundle inside repeats it, no earlier, which is prose. Nothing else here
+; reaches a nested bundle.
+archive = archive-map .and non-empty
+
+archive-map = {
+  ? 0 => catalog-ids, ; ids          (this bundle's entry in each catalog)
+  ? 1 => date,        ; played       (when the game was played to make it)
+  ? 2 => date,        ; captured_at  (when the bytes were read)
+  ? 3 => reads,       ; reads        (how many reads gave these bytes)
+  ? 4 => files,       ; files        (what they were read out of)
+  ? 5 => item,        ; item         (the physical thing they were read off)
+  ? 6 => alteration,  ; alteration   (what has changed since the game wrote them)
+  ? 7 => credits,     ; credits      (who took part, by role)
+  ? 8 => rights,      ; rights       (what others may do with the bundle)
+  ? 9 => relations,   ; relations    (other bundles, by content hash)
+  ? 10 => subjects,   ; subjects     (index terms)
+  ? 11 => attachments, ; attachments (files kept for the record)
+}
+
+; What an archive keeps beside the bundle without making it a part: photos of
+; the item, a scan of its manual, the file the bytes were read out of. Each
+; names itself with a path. The bytes sit last, as a part's payload does. That
+; the list is in ascending order of name, each name once, is prose.
+attachments = [+ attachment]
+
+attachment = {
+    0 => path,          ; name
+    1 => filled-text,   ; content_type
+   -1 => bstr,          ; payload
+}
+
+; A moment known to the second is tag 1. Anything known less exactly is EDTF
+; (ISO 8601-2) at level 1, to the day or coarser: a year, a month or a day,
+; with `?`, `~` or `%` after it, or two of those as an interval with `..` for
+; an open end. `X` stands for digits nobody knows, from the right: the last one
+; or two of a year, which then names no month, or a whole month, which then
+; names no day but `XX`, or a whole day. A time of day is always tag 1. That
+; the day exists, and that an interval does not end before it starts or name
+; one date twice, is prose.
+date = epoch-time / edtf
+edtf = tstr .regexp "(([0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]|XX))?|-XX(-XX)?)?|[0-9]{3}X|[0-9]{2}XX)[?~%]?(/(([0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]|XX))?|-XX(-XX)?)?|[0-9]{3}X|[0-9]{2}XX)[?~%]?|[.][.])?)?|([.][.])?/([0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]|XX))?|-XX(-XX)?)?|[0-9]{3}X|[0-9]{2}XX)[?~%]?)"
+
+; Zero reads is no capture at all.
+reads = uint .ge 1
+
+; Each file by its name as found. A file kept whole names the part or the
+; attachment holding it, and nothing those bytes already give. A file left
+; behind gives its size, and its hash values where the producer has them. That
+; the list is in ascending order of name, each name once, is prose.
+files = [+ file]
+
+file = {
+    0 => path,          ; name        (as found)
+  ? 2 => file-time,     ; modified_at
+  (
+       4 => uint        ; part        (whose payload is this file's bytes)
+    // 5 => path        ; attachment  (whose payload is this file's bytes)
+    // 1 => uint,       ; size        (in bytes)
+     ? 3 => rom-hashes  ; hashes      (a list of hash values, as a ROM's are)
+  )
+}
+
+; The wall clock the filesystem records, read as though it were UTC, and the
+; zone's offset where the producer knows it. Zero claims UTC, which NTFS, ext4
+; and APFS record; FAT records a local wall clock and no zone.
+file-time = [
+    epoch-time,
+  ? file-zone,
+]
+file-zone = -43200..50400
+
+; The physical thing the bytes were read off.
+item = item-map .and non-empty
+
+item-map = {
+  ? 0 => catalog-ids, ; ids            (the item's own entry in each catalog)
+  ? 1 => filled-text, ; maker
+  ? 2 => filled-text, ; model          (as printed on it)
+  ? 3 => filled-text, ; serial_number  (this one unit's)
+  ? 4 => filled-text, ; board          (its circuit board's name and revision)
+  ? 5 => battery,     ; battery
+  ? 6 => filled-text, ; condition
+  ? 7 => [+ path],    ; images         (names of attachments picturing it)
+}
+
+; Spec-owned vocabularies, pinned to this version's lists.
+battery = "original" / "replaced" / "none"
+alteration = "unaltered" / "repaired" / "edited" / "constructed"
+
+; Each role, and who took it, in the order to credit them.
+credits = { + credit-role => [+ agent] }
+credit-role = "player" / "dumper" / "owner" / "donor" / "editor" / "curator"
+
+agent = {
+    0 => filled-text, ; name           (as they are credited)
+  ? 1 => catalog-ids, ; ids            (their entry in each authority file)
+}
+
+rights = rights-map .and non-empty
+
+rights-map = {
+  ? 0 => uri-text,    ; statement        (a rights statement's or a license's URI)
+  ? 1 => filled-text, ; holder
+  ? 2 => filled-text, ; terms
+  ? 3 => epoch-time,  ; restricted_until
+}
+
+uri-text = tstr .regexp "[a-z][a-z0-9+.-]*:[^ ]+"
+
+; Each kind of relation, and the content hashes of the bundles it names. That
+; each list is in ascending order with nothing repeated is prose, and so is the
+; same for `subjects`.
+relations = { + relation => [+ sha256-hash] }
+relation = "derived-from" / "replaces" / "same-as"
+
+subjects = [+ filled-text]
+
 ; ---- Names -----------------------------------------------------------------
 ; One slug grammar everywhere: lowercase, single dashes between runs, no leading
 ; or trailing dash, at most 64 bytes. The shape and the length are separate
@@ -392,10 +534,15 @@ platform = slug / reverse-dns         ; Platforms registry slug, or a minted nam
 device-kind = "console" / "emulator" / "cartridge-reader" / "flashcart" / "service"
 card-format = "ps1-mc" / "ps2-mc" / "n64-cpak" / "gc-mc" / "neogeo-mc" / "vmu" / "saturn-bup"
 
-; Relative, `/` between segments, and no empty, `.` or `..` segment. The size
-; is in bytes, not characters.
-path = (tstr .regexp "([^/.][^/]*|[.][^/.][^/]*|[.][.][^/]+)(/([^/.][^/]*|[.][^/.][^/]*|[.][.][^/]+))*")
-       .and (tstr .size (1..512))
+; Relative, as a list of segments from the outermost in. No segment is empty,
+; `.` or `..`, or holds `/` or `\`, so a consumer that joins them with its own
+; separator stays inside the folder it writes to. A segment's size is in bytes,
+; and 255 is the most a filesystem keeps. That the segments run to at most 512
+; bytes together is prose. `\\\\` is one backslash to the regexp: CDDL's text
+; unescapes it once, and the regexp again.
+path = [+ segment]
+segment = (tstr .regexp "([^/\\\\.][^/\\\\]*|[.][^/\\\\.][^/\\\\]*|[.][.][^/\\\\]+)")
+          .and (tstr .size (1..255))
 
 ; ---- Primitives ------------------------------------------------------------
 epoch-time = #6.1(int)                ; CBOR tag 1, whole seconds

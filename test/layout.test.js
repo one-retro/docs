@@ -7,7 +7,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { encode, encodedKeyLayout, everyPart, map, sha256 } from "./cbor.js";
+import { decode, encode, encodedKeyLayout, everyPart, map, sha256 } from "./cbor.js";
 import { part, ps1Card, valid } from "./bundles.js";
 
 const PAYLOAD = -1;
@@ -17,6 +17,7 @@ const DIRENT = 5;
 const SHA256 = 9;
 const GAME = 11;
 const SYSTEM = 12;
+const ARCHIVE = 2; // its position in the top-level array
 
 describe("file framing", () => {
   it("starts with the 1SAV magic", () => {
@@ -139,7 +140,6 @@ describe("one encoding per bundle", () => {
   // every depth the schema cannot.
   const DEFAULTS = [
     [2, "primary", "role"],
-    [3, "", "path"],
     [KIND, "save", "kind"],
   ];
   it("never spells out a default", () => {
@@ -148,6 +148,7 @@ describe("one encoding per bundle", () => {
         for (const [key, def, field] of DEFAULTS) {
           assert.notEqual(p.get(key), def, `${name}: part ${p.get(0)} writes ${field} out as "${def}"`);
         }
+        assert.notEqual(p.get(3)?.length, 0, `${name}: part ${p.get(0)} writes its path out as no segments`);
       }
     }
   });
@@ -161,11 +162,141 @@ describe("one encoding per bundle", () => {
           const m = header.get(key);
           if (m !== undefined) assert.ok(m.size > 0, `${name}: header key ${key} is present but empty`);
         }
+        const archive = b.value[ARCHIVE];
+        if (b.value.length > ARCHIVE) assert.ok(archive?.size > 0, `${name}: the archive is present but empty`);
       }
       for (const { part: p } of everyPart(fixture)) {
         for (const key of [11]) {
           const m = p.get(key);
           if (m !== undefined) assert.ok(m.size > 0, `${name}: part ${p.get(0)} key ${key} is present but empty`);
+        }
+      }
+    }
+  });
+});
+
+// Paths compare segment by segment, each by its UTF-8 bytes, and a path that
+// runs out first sorts first.
+const comparePaths = (a, b) => {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    const c = Buffer.compare(Buffer.from(a[i], "utf8"), Buffer.from(b[i], "utf8"));
+    if (c !== 0) return c;
+  }
+  return a.length - b.length;
+};
+const byPath = (entries) => entries.every((e, i) => i === 0 || comparePaths(entries[i - 1].get(0), e.get(0)) < 0);
+const pathKey = (path) => JSON.stringify(path);
+
+describe("paths", () => {
+  it("run to at most 512 bytes together", () => {
+    for (const [name, fixture] of Object.entries(valid)) {
+      for (const { part: p } of everyPart(fixture)) {
+        for (const key of [3, 16]) {
+          const bytes = (p.get(key) ?? []).reduce((n, seg) => n + Buffer.byteLength(seg, "utf8"), 0);
+          assert.ok(bytes <= 512, `${name}: part ${p.get(0)} key ${key} runs to ${bytes} bytes`);
+        }
+      }
+    }
+  });
+
+  it("keep a state's firmware in ascending order of path, each once", () => {
+    for (const [name, fixture] of Object.entries(valid)) {
+      const firmware = fixture.value[0].get(8)?.get(2);
+      if (firmware) assert.ok(byPath(firmware), `${name}: firmware out of order or repeated`);
+    }
+  });
+});
+
+// The archive map's rules the schema cannot see: its ordered lists, the
+// references from one key into another or into the parts, and its dates.
+// Checked over every valid fixture at every depth, so a fixture that breaks one
+// cannot pass as an example.
+describe("archive map", () => {
+  const ascending = (list, bytes) => list.every((v, i) => i === 0 || Buffer.compare(bytes(list[i - 1]), bytes(v)) < 0);
+
+  // Each bundle with an archive, at every depth.
+  const archives = function* () {
+    for (const [name, fixture] of Object.entries(valid)) {
+      const walk = function* (b) {
+        const archive = b.value[ARCHIVE];
+        if (archive) yield { name, bundle: b, archive };
+        for (const p of b.value[1]) if (p.get(KIND) === "bundle") yield* walk(decode(p.get(PAYLOAD)));
+      };
+      yield* walk(fixture);
+    }
+  };
+
+  it("is carried by at least one fixture", () => {
+    assert.ok([...archives()].length > 0);
+  });
+
+  it("keeps subjects, each relation's hashes, files and attachments in ascending order, each once", () => {
+    for (const { name, archive } of archives()) {
+      const subjects = archive.get(10) ?? [];
+      assert.ok(
+        ascending(subjects, (s) => Buffer.from(s, "utf8")),
+        `${name}: subjects out of order or repeated`,
+      );
+      for (const [relation, hashes] of archive.get(9) ?? new Map()) {
+        assert.ok(
+          ascending(hashes, (h) => h.value),
+          `${name}: ${relation} out of order or repeated`,
+        );
+      }
+      assert.ok(byPath(archive.get(4) ?? []), `${name}: files out of order or repeated`);
+      assert.ok(byPath(archive.get(11) ?? []), `${name}: attachments out of order or repeated`);
+    }
+  });
+
+  it("names only its own parts and attachments, and images only by attachments holding one", () => {
+    for (const { name, bundle: b, archive } of archives()) {
+      const parts = new Set(b.value[1].map((p) => p.get(0)));
+      const attachments = new Map((archive.get(11) ?? []).map((a) => [pathKey(a.get(0)), a]));
+      const images = (archive.get(5)?.get(7) ?? []).map(pathKey);
+      assert.equal(new Set(images).size, images.length, `${name}: an image named twice`);
+      for (const image of images) {
+        assert.ok(attachments.has(image), `${name}: image ${image} names no attachment`);
+        assert.match(attachments.get(image).get(1), /^image\//, `${name}: image ${image} is not an image`);
+      }
+      for (const file of archive.get(4) ?? []) {
+        const at = pathKey(file.get(0));
+        if (file.has(4)) assert.ok(parts.has(file.get(4)), `${name}: ${at} names no part`);
+        if (file.has(5)) assert.ok(attachments.has(pathKey(file.get(5))), `${name}: ${at} names no attachment`);
+      }
+    }
+  });
+
+  it("repeats a restriction in every bundle held, no earlier", () => {
+    for (const [name, fixture] of Object.entries(valid)) {
+      const walk = (b, above) => {
+        const own = b.value[ARCHIVE]?.get(8)?.get(3)?.value;
+        if (above !== undefined) {
+          assert.ok(own !== undefined && own >= above, `${name}: a bundle inside one restricted until ${above} is not`);
+        }
+        for (const p of b.value[1]) if (p.get(KIND) === "bundle") walk(decode(p.get(PAYLOAD)), own ?? above);
+      };
+      walk(fixture, undefined);
+    }
+  });
+
+  // Text dates only: a day the calendar has, and an interval running forward
+  // between two different dates. Where an `X` hides a digit, the order is left
+  // alone, since either way could be true.
+  it("dates a day the calendar has, and runs an interval forward", () => {
+    const realDay = (date) => {
+      const m = date.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return true;
+      const [y, mo, d] = m.slice(1).map(Number);
+      return new Date(Date.UTC(y, mo - 1, d)).getUTCDate() === d;
+    };
+    for (const { name, archive } of archives()) {
+      for (const key of [1, 2]) {
+        const date = archive.get(key);
+        if (typeof date !== "string") continue;
+        const [start, end] = date.split("/").map((side) => side?.replace(/[?~%]$/, ""));
+        for (const side of [start, end]) if (side) assert.ok(realDay(side), `${name}: ${date} names no real day`);
+        if (start && end && end !== ".." && !/X/.test(start + end)) {
+          assert.ok(start < end, `${name}: ${date} does not run forward`);
         }
       }
     }

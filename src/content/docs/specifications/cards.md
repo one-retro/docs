@@ -42,8 +42,8 @@ card's map.
     │       ├── header  { shape: "save", system, game, description }
     │       └── parts   one per file, each with its own slot and dirent
     ├── kind "bundle"  slot 2, ...
-    ├── kind "system"  slot 3, dirent, path "BWNETCNF"           a directory no game owns
-    ├── kind "system"  dirent, path "BWNETCNF/icon.sys"          and each file in it
+    ├── kind "system"  slot 3, dirent, path ["BWNETCNF"]         a directory no game owns
+    ├── kind "system"  dirent, path ["BWNETCNF", "icon.sys"]     and each file in it
     └── kind "card-image"                  optional byte-exact archive
 ```
 
@@ -82,13 +82,13 @@ their own, each an ordinary directory with an icon and files, and neither belong
 so they are not `bundle` parts, and a card does not invent a game for them. They are
 [`system` parts](/specifications/bundle/#part-kinds), one per entry:
 
-| Key | Name      | Notes                                                                                                             |
-| --- | --------- | ----------------------------------------------------------------------------------------------------------------- |
-| 3   | `path`    | Required. Where the entry sits on the card: a directory's name, or a file's directory and its name joined by `/`. |
-| 4   | `slot`    | Its index in the directory holding it, as on a save's part.                                                       |
-| 5   | `dirent`  | Its directory entry, verbatim bytes, exactly as a save's part carries one.                                        |
-| 2   | `role`    | Which socket the card was in, as on the card's saves.                                                             |
-| -1  | `payload` | The file's bytes. A directory's is empty: what it holds is the parts after it.                                    |
+| Key | Name      | Notes                                                                                                                                           |
+| --- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3   | `path`    | Required. Where the entry sits on the card: a directory's name, or a file's directory and its name, as a [path](/specifications/bundle/#paths). |
+| 4   | `slot`    | Its index in the directory holding it, as on a save's part.                                                                                     |
+| 5   | `dirent`  | Its directory entry, verbatim bytes, exactly as a save's part carries one.                                                                      |
+| 2   | `role`    | Which socket the card was in, as on the card's saves.                                                                                           |
+| -1  | `payload` | The file's bytes. A directory's is empty: what it holds is the parts after it.                                                                  |
 
 A `system` part names no `game`, and the card header's `game` does not describe it, even on a card of one game. So every
 `bundle` part on a card is a game's save. One that names no game is a save nobody has identified yet, which is

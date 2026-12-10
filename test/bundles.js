@@ -29,7 +29,9 @@ const ROM_HASHES = [
   new Tag(46011, pattern(16, 53)),
 ];
 
-export const bundle = (header, parts) => new Tag(BUNDLE_TAG, [header, parts]);
+// The archive, where a bundle has one, is the third element of the array.
+export const bundle = (header, parts, archive) =>
+  new Tag(BUNDLE_TAG, archive === undefined ? [header, parts] : [header, parts, archive]);
 
 // Builds a part with the keys in the order the spec assigns them. `extra` goes
 // on last so a fixture can add or override a key without rebuilding the map.
@@ -76,7 +78,7 @@ export const ps1Card = card("psx", "ps1-mc", 131072, [
   nested(oneFileSave("psx", FF7, BLOCK), {
     id: 0,
     role: "memcard-1",
-    path: "BASCUS-94163FF7-S01",
+    path: ["BASCUS-94163FF7-S01"],
     game: FF7,
     slot: 1,
     dirent: pattern(128, 1),
@@ -84,7 +86,7 @@ export const ps1Card = card("psx", "ps1-mc", 131072, [
   nested(oneFileSave("psx", FF7, pattern(8192, 3)), {
     id: 1,
     role: "memcard-1",
-    path: "BASCUS-94163FF7-S02",
+    path: ["BASCUS-94163FF7-S02"],
     game: FF7,
     slot: 2,
     dirent: pattern(128, 2),
@@ -92,7 +94,7 @@ export const ps1Card = card("psx", "ps1-mc", 131072, [
   nested(oneFileSave("psx", MGS, pattern(8192, 5)), {
     id: 2,
     role: "memcard-1",
-    path: "BASLUS-00594",
+    path: ["BASLUS-00594"],
     game: MGS,
     slot: 3,
     dirent: pattern(128, 3),
@@ -105,16 +107,16 @@ export const ps1Card = card("psx", "ps1-mc", 131072, [
 const FFX = map({ 3: "SLUS-20312", 4: "Final Fantasy X" });
 
 const ffxSave = bundle(map({ 0: "save", 1: "ps2", 2: FFX }), [
-  part({ id: 0, path: "icon.sys", payload: pattern(964), slot: 2, dirent: pattern(512, 4) }),
-  part({ id: 1, path: "list.ico", payload: pattern(15168), slot: 3, dirent: pattern(512, 5) }),
-  part({ id: 2, path: "BASLUS-20312", payload: pattern(40960), slot: 4, dirent: pattern(512, 6) }),
+  part({ id: 0, path: ["icon.sys"], payload: pattern(964), slot: 2, dirent: pattern(512, 4) }),
+  part({ id: 1, path: ["list.ico"], payload: pattern(15168), slot: 3, dirent: pattern(512, 5) }),
+  part({ id: 2, path: ["BASLUS-20312"], payload: pattern(40960), slot: 4, dirent: pattern(512, 6) }),
 ]);
 
 export const ps2Card = card("ps2", "ps2-mc", 8388608, [
   nested(ffxSave, {
     id: 0,
     role: "memcard-1",
-    path: "BASLUS-20312",
+    path: ["BASLUS-20312"],
     game: FFX,
     slot: 3,
     dirent: pattern(512, 3),
@@ -142,7 +144,7 @@ const neogeoCard = (entry = {}, systemArea = pattern(64, 79)) =>
     nested(oneFileSave("neogeo", METAL_SLUG, pattern(64, 83)), {
       id: 0,
       role: "neogeo-card",
-      path: "0201-0",
+      path: ["0201-0"],
       game: METAL_SLUG,
       slot: 0,
       dirent: Buffer.from([0x00, 0x02, 0x01, 0x05]),
@@ -188,7 +190,7 @@ const n64Device = (cartridge, outer = {}) =>
         nested(oneFileSave("n64", MK64, pattern(256)), {
           id: 0,
           role: "controller-pak-1",
-          path: "MARIOKART64",
+          path: ["MARIOKART64"],
           game: MK64,
           slot: 1,
           dirent: pattern(32, 1),
@@ -204,7 +206,7 @@ const n64PakWithNote = (noteExtra) =>
     nested(bundle(map({ 0: "save", 1: "n64", 2: MK64 }), [part({ payload: pattern(256), extra: noteExtra })]), {
       id: 0,
       role: "controller-pak-1",
-      path: "MARIOKART64",
+      path: ["MARIOKART64"],
       slot: 1,
       dirent: pattern(32, 1),
     }),
@@ -243,7 +245,7 @@ const cardOfOneGame = (copies = false) =>
     nested(oneFileSave("psx", FF7, BLOCK), {
       id: 0,
       role: "memcard-1",
-      path: "BASCUS-94163FF7-S01",
+      path: ["BASCUS-94163FF7-S01"],
       game: copies ? FF7 : undefined,
       slot: 1,
       dirent: pattern(128, 1),
@@ -251,7 +253,7 @@ const cardOfOneGame = (copies = false) =>
     nested(oneFileSave("psx", FF7, pattern(8192, 3)), {
       id: 1,
       role: "memcard-1",
-      path: "BASCUS-94163FF7-S03",
+      path: ["BASCUS-94163FF7-S03"],
       game: copies ? FF7 : undefined,
       slot: 2,
       dirent: pattern(128, 2),
@@ -276,15 +278,31 @@ const smallSave = (system = "psx", game = MGS) => oneFileSave(system, game, patt
 const smallCardEntry = nested(smallSave(), {
   id: 0,
   role: "memcard-1",
-  path: "BASLUS-00594",
+  path: ["BASLUS-00594"],
   slot: 1,
   dirent: pattern(128, 3),
 });
 const smallEntry = nested(smallSave("gb", POKEMON), { id: 0 });
+const RESTRICTED_UNTIL = new Tag(1, 2524608000);
+const restrictedEntry = (until = RESTRICTED_UNTIL, archive = map({ 8: map({ 3: until }) })) =>
+  nested(bundle(map({ 0: "save", 1: "gb", 2: POKEMON }), [part({ payload: pattern(16, 5) })], archive), { id: 0 });
 const smallComponent = nested(bundle(map({ 0: "save", 1: "sega-cd" }), [part({ payload: pattern(16, 11) })]), {
   id: 0,
   role: "internal",
 });
+
+// Archive maps. A photo of an item is an attachment in the map, named by a
+// path, which the item's `images` gives. A relation names a bundle by its
+// content hash, and each list of them runs in ascending order of the digest
+// bytes.
+const attachment = (name, payload = pattern(512, 113), type = "image/tiff") => map({ 0: name, 1: type, "-1": payload });
+const contentHashes = (...bundles) =>
+  bundles
+    .map((b) => sha256(encode(b)))
+    .sort(Buffer.compare)
+    .map((h) => new Tag(18540, h));
+const archived = (archive, parts = [part()]) => bundle(map({ 0: "save", 1: "gb" }), parts, archive);
+const CAPTURED_AT = new Tag(1, 1794913200);
 
 export const valid = {
   // An empty header and one bare save. The floor of what a bundle is.
@@ -300,12 +318,12 @@ export const valid = {
   // The settings are no game's, so they are not a save: the directory is one
   // `system` part with an empty payload, and each file in it another, after it.
   "card-system-entries": card("ps2", "ps2-mc", 8388608, [
-    nested(ffxSave, { id: 0, role: "memcard-1", path: "BASLUS-20312", game: FFX, slot: 2, dirent: pattern(512, 3) }),
+    nested(ffxSave, { id: 0, role: "memcard-1", path: ["BASLUS-20312"], game: FFX, slot: 2, dirent: pattern(512, 3) }),
     part({
       id: 1,
       kind: "system",
       role: "memcard-1",
-      path: "BWNETCNF",
+      path: ["BWNETCNF"],
       slot: 3,
       dirent: pattern(512, 7),
       payload: Buffer.alloc(0),
@@ -314,7 +332,7 @@ export const valid = {
       id: 2,
       kind: "system",
       role: "memcard-1",
-      path: "BWNETCNF/icon.sys",
+      path: ["BWNETCNF", "icon.sys"],
       dirent: pattern(512, 8),
       payload: pattern(964, 9),
     }),
@@ -322,7 +340,7 @@ export const valid = {
       id: 3,
       kind: "system",
       role: "memcard-1",
-      path: "BWNETCNF/BWNETCNF",
+      path: ["BWNETCNF", "BWNETCNF"],
       dirent: pattern(512, 10),
       payload: pattern(5120, 11),
     }),
@@ -335,7 +353,7 @@ export const valid = {
     nested(oneFileSave("psx", MGS, BLOCK), {
       id: 0,
       role: "memcard-1",
-      path: "BASLUS-00594",
+      path: ["BASLUS-00594"],
       game: MGS,
       slot: 1,
       dirent: pattern(128, 1),
@@ -350,7 +368,7 @@ export const valid = {
     nested(oneFileSave("n64", MK64, pattern(256)), {
       id: 0,
       role: "controller-pak-1",
-      path: "MARIOKART64",
+      path: ["MARIOKART64"],
       game: MK64,
       slot: 1,
       dirent: pattern(32, 1),
@@ -446,9 +464,10 @@ export const valid = {
 
   // A producer that cannot tell a cartridge's chip gives its bytes no
   // `cartridge` part. A 131072-byte file is FlashRAM or 1 Mbit SRAM, so it
-  // carries the file whole as `aux`, for a consumer that can tell.
+  // carries the file whole as `aux`, under the file's name, for a consumer
+  // that can tell.
   "n64-chip-unknown": bundle(map({ 0: "save", 1: "n64", 2: map({ 4: "Unknown" }) }), [
-    part({ kind: "aux", path: "Unknown.sra", payload: pattern(131072, 25) }),
+    part({ kind: "aux", payload: pattern(131072, 25), extra: new Map([[16, ["Unknown.sra"]]]) }),
   ]),
 
   // An N64 state whose emulator keeps the in-game save beside the core's data.
@@ -489,7 +508,7 @@ export const valid = {
     part({ id: 0, role: "cartridge", payload: pattern(32768, 29) }),
     part({
       id: 1,
-      path: "thumb.png",
+      path: ["thumb.png"],
       payload: pattern(2048, 37),
       kind: "aux",
       extra: new Map([[6, "image/png"]]),
@@ -505,7 +524,7 @@ export const valid = {
       nested(oneFileSave("n64", MK64, pattern(256, 31)), {
         id: 0,
         role: "controller-pak-1",
-        path: "MARIOKART64",
+        path: ["MARIOKART64"],
         game: MK64,
         slot: 1,
         dirent: pattern(32, 1),
@@ -513,7 +532,7 @@ export const valid = {
       nested(oneFileSave("n64", MK64, pattern(256, 37)), {
         id: 1,
         role: "controller-pak-1",
-        path: "MARIOKART64",
+        path: ["MARIOKART64"],
         game: MK64,
         slot: 2,
         dirent: pattern(32, 2),
@@ -552,9 +571,9 @@ export const valid = {
   "nds-card": bundle(map({ 0: "save", 1: "nds" }), [part({ payload: pattern(131072, 91) })]),
 
   // A file whose chip its producer cannot tell, as SkyEmu's 8 MiB is without the game, goes as
-  // `aux`, which takes any length.
+  // `aux`, which takes any length, named by its `filename`.
   "nds-card-unknown-chip": bundle(map({ 0: "save", 1: "nds" }), [
-    part({ kind: "aux", path: "Game.srm", payload: pattern(8314, 91) }),
+    part({ kind: "aux", payload: pattern(8314, 91), extra: new Map([[16, ["Game.srm"]]]) }),
   ]),
 
   // Saturn keeps a save's directory entry at the head of the save's own first
@@ -565,7 +584,7 @@ export const valid = {
   "saturn-backup": bundle(map({ 0: "card", 1: "saturn", 4: map({ 0: "saturn-bup", 1: 32768 }) }), [
     nested(oneFileSave("saturn", map({ 4: "Panzer Dragoon Saga" }), pattern(1024, 41)), {
       id: 0,
-      path: "PANZER_SV",
+      path: ["PANZER_SV"],
       slot: 1,
       dirent: pattern(30, 41),
     }),
@@ -583,7 +602,7 @@ export const valid = {
     nested(oneFileSave("dreamcast", SONIC, pattern(15360, 71)), {
       id: 0,
       role: "memcard-1",
-      path: "SONICADV__VM",
+      path: ["SONICADV__VM"],
       game: SONIC,
       slot: 1,
       dirent: pattern(32, 71),
@@ -591,7 +610,7 @@ export const valid = {
     nested(oneFileSave("dreamcast", SONIC, pattern(4096, 73)), {
       id: 1,
       role: "memcard-1",
-      path: "SONICADV_INT",
+      path: ["SONICADV_INT"],
       game: SONIC,
       slot: 2,
       dirent: pattern(32, 73),
@@ -610,7 +629,7 @@ export const valid = {
     nested(oneFileSave("neogeo", METAL_SLUG, pattern(64, 83)), {
       id: 0,
       role: "neogeo-card",
-      path: "0201-0",
+      path: ["0201-0"],
       game: METAL_SLUG,
       slot: 0,
       dirent: Buffer.from([0x00, 0x02, 0x01, 0x05]),
@@ -618,7 +637,7 @@ export const valid = {
     nested(oneFileSave("neogeo", METAL_SLUG, pattern(128, 89)), {
       id: 1,
       role: "neogeo-card",
-      path: "0201-1",
+      path: ["0201-1"],
       game: METAL_SLUG,
       slot: 1,
       dirent: Buffer.from([0x01, 0x02, 0x01, 0x06]),
@@ -627,7 +646,7 @@ export const valid = {
 
   // An N64 note can carry an extension beside its 16-byte name. `path` joins
   // the two with a dot, each decoded through the pak's own character table.
-  "n64-note-with-extension": n64Pak("MARIOKART64.A"),
+  "n64-note-with-extension": n64Pak(["MARIOKART64.A"]),
 
   // A GameCube Memory Card 59: 64 blocks of 8192 bytes, named for the 59 left
   // once the header, the directory and the block allocation table have taken
@@ -645,7 +664,7 @@ export const valid = {
     nested(oneFileSave("gc", FZERO, pattern(32768, 97)), {
       id: 0,
       role: "memcard-1",
-      path: "f_zero.dat",
+      path: ["f_zero.dat"],
       game: FZERO,
       slot: 1,
       dirent: pattern(64, 97),
@@ -659,7 +678,7 @@ export const valid = {
     nested(oneFileSave("psx", map({ 3: "SLUS-00892", 4: "Final Fantasy VIII" }), pattern(16384, 43)), {
       id: 0,
       role: "memcard-1",
-      path: "BASLUS-00892FF8-S01",
+      path: ["BASLUS-00892FF8-S01"],
       slot: 1,
       dirent: pattern(128, 5),
     }),
@@ -701,7 +720,7 @@ export const valid = {
     nested(oneFileSave("dreamcast", SONIC, pattern(512, 59)), {
       id: 0,
       role: "memcard-8",
-      path: "SONICADV_INT",
+      path: ["SONICADV_INT"],
       slot: 1,
       dirent: pattern(32, 59),
     }),
@@ -796,7 +815,7 @@ export const valid = {
     [
       statePart({ id: 0, slot: 3 }),
       screenshot(1),
-      part({ id: 2, kind: "aux", path: "ACHV", payload: pattern(96, 67) }),
+      part({ id: 2, kind: "aux", path: ["ACHV"], payload: pattern(96, 67) }),
     ],
   ),
 
@@ -846,8 +865,8 @@ export const valid = {
   ]),
 
   // Everything a state can record about what it was taken with: the host's
-  // byte order and word size, the BIOS the machine booted, the machine's
-  // language setting and the core's options.
+  // byte order and word size, the BIOS and flash the machine booted, in order
+  // of path, the machine's language setting and the core's options.
   "state-taken-with": bundle(
     map({
       0: "state",
@@ -858,7 +877,10 @@ export const valid = {
       8: map({
         0: "little",
         1: 64,
-        2: map({ "dc/dc_boot.bin": [new Tag(18542, pattern(20, 73))] }),
+        2: [
+          map({ 0: ["dc", "dc_boot.bin"], 1: [new Tag(18542, pattern(20, 73))] }),
+          map({ 0: ["dc", "dc_flash.bin"], 1: [new Tag(18542, pattern(20, 79))] }),
+        ],
         3: "ja",
         4: map({ reicast_broadcast: "NTSC", reicast_region: "Japan" }),
       }),
@@ -893,10 +915,221 @@ export const valid = {
   // bundle of its own, so the in-game save's content hash does not move every
   // time a state is taken, and a collection is what puts them in one file.
   "collection-of-one-game": bundle(map({ 0: "collection" }), [
-    nested(oneFileSave("gba", EMERALD, pattern(131072, 71)), { id: 0, path: "Pokemon Emerald.sav", game: EMERALD }),
-    nested(emeraldState, { id: 1, path: "Pokemon Emerald.ss1", game: EMERALD }),
-    nested(emeraldScreenshot, { id: 2, path: "Pokemon Emerald-0.png", game: EMERALD }),
+    nested(oneFileSave("gba", EMERALD, pattern(131072, 71)), { id: 0, path: ["Pokemon Emerald.sav"], game: EMERALD }),
+    nested(emeraldState, { id: 1, path: ["Pokemon Emerald.ss1"], game: EMERALD }),
+    nested(emeraldScreenshot, { id: 2, path: ["Pokemon Emerald-0.png"], game: EMERALD }),
   ]),
+
+  // The memory card on the Archives page. A museum read it twice and got the
+  // same bytes both times, and photographed it front and back: the photos are
+  // attachments, which the item's `images` names front first, and the card's
+  // parts are its saves alone. The donor played over a span known only
+  // roughly, so `played` is EDTF text, and the capture was timed to the second,
+  // so `captured_at` is tag 1. The map describes the card alone, its
+  // `unaltered` included.
+  "archived-card": bundle(
+    map({
+      0: "card",
+      1: "psx",
+      3: map({ 0: "cartridge-reader", 2: "x.example.reader" }),
+      4: map({ 0: "ps1-mc", 1: 131072 }),
+      6: new Tag(1, 1795000000),
+    }),
+    [
+      nested(oneFileSave("psx", FF7, pattern(8192, 3)), {
+        id: 0,
+        path: ["BASCUS-94163FF7-S01"],
+        game: FF7,
+        slot: 1,
+        dirent: pattern(128, 1),
+      }),
+      nested(oneFileSave("psx", MGS, pattern(8192, 5)), {
+        id: 1,
+        path: ["BASLUS-00594"],
+        game: MGS,
+        slot: 2,
+        dirent: pattern(128, 3),
+      }),
+    ],
+    map({
+      0: map({ "org.example": "2026.14.1" }),
+      1: "1998/2001~",
+      2: CAPTURED_AT,
+      3: 2,
+      5: map({
+        0: map({ "org.example": "2026.14" }),
+        1: "Sony",
+        2: "SCPH-1020",
+        5: "none",
+        6: "Label worn at one corner.",
+        7: [["card-front.tiff"], ["card-back.tiff"]],
+      }),
+      6: "unaltered",
+      7: map({ donor: [map({ 0: "A. Donor" })], dumper: [map({ 0: "Example Museum" })] }),
+      8: map({ 0: "http://rightsstatements.org/vocab/InC-EDU/1.0/", 1: "A. Donor" }),
+      11: [attachment(["card-back.tiff"], pattern(512, 127)), attachment(["card-front.tiff"])],
+    }),
+  ),
+
+  // A cartridge read on its own, described as the item it is. Its battery is
+  // the one it was made with, and three people are credited: who played it, who
+  // owned it after, and who read it, each in the order to credit them.
+  "archived-cartridge": bundle(
+    map({
+      0: "save",
+      1: "gb",
+      2: POKEMON,
+    }),
+    [part({ payload: pattern(32768, 11) })],
+    map({
+      1: "1999~",
+      2: CAPTURED_AT,
+      3: 3,
+      5: map({ 1: "Nintendo", 2: "DMG-APAE-USA", 3: "C12345678", 5: "original" }),
+      6: "unaltered",
+      7: map({
+        owner: [map({ 0: "A. Donor" }), map({ 0: "B. Collector" })],
+        player: [map({ 0: "A. Donor" })],
+        dumper: [map({ 0: "Example Museum", 1: map({ "org.example": "agent-4" }) })],
+      }),
+    }),
+  ),
+
+  // A save the archive edited to take the player's name out before sharing it.
+  // The file it came out of held the save as found, which the edit changed, so
+  // the file is not the part: it gives its length and hash value instead. FAT
+  // kept the file's time with no zone, so the reading comes alone. The edit is
+  // credited, and the save as found is named by its content hash.
+  "archived-edited-save": archived(
+    map({
+      1: "1999~",
+      4: [
+        map({
+          0: ["Pokemon Red.sav"],
+          1: 32768,
+          2: [new Tag(1, 946684800)],
+          3: [digest(gbSave.value[1][0].get(-1))],
+        }),
+      ],
+      6: "edited",
+      7: map({ editor: [map({ 0: "Example Museum" })] }),
+      9: map({ "derived-from": contentHashes(gbSave) }),
+      10: ["name removed", "pokemon"],
+    }),
+    [part({ payload: pattern(32768, 12) })],
+  ),
+
+  // A file left behind. gpSP pads every GBA save to 128 KiB, so the file is not
+  // the payload, and the archive keeps its length and hash values instead of
+  // its bytes. NTFS kept the file's time in UTC, so the reading comes with the
+  // offset 0. The capture is dated to a month.
+  "archived-file-left-behind": bundle(
+    map({
+      0: "save",
+      1: "gba",
+      2: EMERALD,
+    }),
+    [part({ payload: pattern(65536, 71) })],
+    map({
+      2: "2003-05",
+      3: 1,
+      4: [
+        map({
+          0: ["gpsp", "Pokemon Emerald.sav"],
+          1: 131072,
+          2: [new Tag(1, 1051747200), 0],
+          3: [new Tag(18542, pattern(20, 7)), new Tag(46011, pattern(16, 9))],
+        }),
+      ],
+    }),
+  ),
+
+  // A collection described as one donation: its catalog entry, its donor, the
+  // terms it was given on and when it may first be made public, and the earlier
+  // descriptions of it this one replaces. Its entry repeats the restriction,
+  // so it is still held back once sliced out, and otherwise describes itself.
+  "archived-collection": bundle(
+    map({
+      0: "collection",
+    }),
+    [restrictedEntry()],
+    map({
+      0: map({ "org.example": "2026.15" }),
+      7: map({ donor: [map({ 0: "A. Donor" })] }),
+      8: map({
+        0: "https://creativecommons.org/publicdomain/zero/1.0/",
+        2: "Public once the donor's name is out of the saves.",
+        3: RESTRICTED_UNTIL,
+      }),
+      9: map({ replaces: contentHashes(bundle(map({ 0: "collection" }), [smallEntry]), gbSave) }),
+      10: ["handheld", "saves folder"],
+    }),
+  ),
+
+  // The file a donor sent held more than the save: an emulator appended its own
+  // footer. The archive keeps the file whole as an attachment, which the file's
+  // entry names, and the save part holds the cartridge's bytes alone.
+  "archived-file-kept": archived(
+    map({
+      4: [map({ 0: ["Pokemon Red.sav"], 2: [new Tag(1, 946684800)], 5: ["Pokemon Red.sav"] })],
+      11: [attachment(["Pokemon Red.sav"], pattern(8240, 15), "application/octet-stream")],
+    }),
+    [part({ payload: pattern(8192, 15) })],
+  ),
+
+  // A device photographed as the console it is. A device's parts are its
+  // components and nothing else, so the photo is an attachment in its archive.
+  "archived-device": bundle(
+    map({
+      0: "device",
+      1: "sega-cd",
+    }),
+    [smallComponent],
+    map({
+      5: map({ 1: "Sega", 7: [["console.jpg"]] }),
+      11: [attachment(["console.jpg"], pattern(512, 131), "image/jpeg")],
+    }),
+  ),
+
+  // Dates in the other EDTF forms: a decade with its year unknown, a month
+  // nobody recorded, and spans with an open end and with an unknown start.
+  "archive-date-unspecified": archived(map({ 1: "199X", 2: "2004-XX" })),
+  "archive-date-unspecified-day": archived(map({ 1: "1985-04-XX", 2: "1985-XX-XX" })),
+  "archive-date-open-end": archived(map({ 1: "1998/.." })),
+  "archive-date-unknown-start": archived(map({ 1: "/2001" })),
+
+  // A bundle inside a restricted one may be held back longer than its holder.
+  "archive-restriction-later-inside": bundle(
+    map({ 0: "collection" }),
+    [restrictedEntry(new Tag(1, 2556144000))],
+    map({ 8: map({ 3: RESTRICTED_UNTIL }) }),
+  ),
+
+  // Each `alteration` answers for its own level. Something changed this card,
+  // one save on it is still what the game wrote, and a tool made the other.
+  // None of the three contradicts another.
+  "archive-alteration-at-each-level": bundle(
+    map({ 0: "card", 1: "psx", 4: map({ 0: "ps1-mc", 1: 131072 }) }),
+    [
+      nested(
+        bundle(map({ 0: "save", 1: "psx", 2: FF7 }), [part({ payload: pattern(8192, 3) })], map({ 6: "unaltered" })),
+        {
+          id: 0,
+          path: ["BASCUS-94163FF7-S01"],
+          game: FF7,
+        },
+      ),
+      nested(
+        bundle(map({ 0: "save", 1: "psx", 2: MGS }), [part({ payload: pattern(8192, 5) })], map({ 6: "constructed" })),
+        {
+          id: 1,
+          path: ["BASLUS-00594"],
+          game: MGS,
+        },
+      ),
+    ],
+    map({ 6: "edited" }),
+  ),
 };
 
 export const invalid = {
@@ -939,7 +1172,7 @@ export const invalid = {
 
   // A default written out, which would give one part several encodings. Each
   // of the three is written by leaving its key out.
-  "path-spelled-empty": bundle(map({ 0: "save" }), [part({ extra: new Map([[3, ""]]) })]),
+  "path-spelled-empty": bundle(map({ 0: "save" }), [part({ extra: new Map([[3, []]]) })]),
   "kind-spelled-save": bundle(map({ 0: "save" }), [part({ kind: "save" })]),
   "role-spelled-primary": bundle(map({ 0: "save" }), [part({ role: "primary" })]),
 
@@ -1018,18 +1251,21 @@ export const invalid = {
   // point: this is neither a spec slug nor a name anybody could hold.
   "kind-dotted-but-not-reverse-dns": bundle(map({ 0: "save" }), [part({ kind: "io.mgba_rewind" })]),
 
-  // `path` is capped so a consumer can size the head region. 512 is the limit,
+  // A segment is capped at 255 bytes, the most a filesystem keeps in one name,
   // in bytes rather than characters, since that is what a decoder can check.
-  "path-too-long": bundle(map({ 0: "save" }), [part({ path: "a".repeat(513) })]),
+  "path-segment-too-long": bundle(map({ 0: "save" }), [part({ path: ["a".repeat(256)] })]),
 
-  // A path is relative, `/` separates its segments, and no segment is empty,
-  // `.` or `..`. Each of these is a second spelling of an address, or one
-  // that climbs out of the container it names.
-  "path-leading-slash": bundle(map({ 0: "save" }), [part({ path: "/data.bin" })]),
-  "path-trailing-slash": bundle(map({ 0: "save" }), [part({ path: "title/" })]),
-  "path-empty-segment": bundle(map({ 0: "save" }), [part({ path: "title//data.bin" })]),
-  "path-dot-segment": bundle(map({ 0: "save" }), [part({ path: "title/./data.bin" })]),
-  "path-dot-dot-segment": bundle(map({ 0: "save" }), [part({ path: "title/../data.bin" })]),
+  // A path is a list of segments, and no segment is empty, `.` or `..`, or
+  // holds `/` or `\`. Each of these is a second spelling of an address, or one
+  // that climbs out of the folder a consumer writes it to.
+  "path-as-text": bundle(map({ 0: "save" }), [part({ path: "title/data.bin" })]),
+  "path-empty-segment": bundle(map({ 0: "save" }), [part({ path: ["title", "", "data.bin"] })]),
+  "path-dot-segment": bundle(map({ 0: "save" }), [part({ path: ["title", ".", "data.bin"] })]),
+  "path-dot-dot-segment": bundle(map({ 0: "save" }), [part({ path: ["title", "..", "data.bin"] })]),
+  "path-segment-with-a-slash": bundle(map({ 0: "save" }), [part({ path: ["title/data.bin"] })]),
+  "path-segment-with-a-backslash": bundle(map({ 0: "save" }), [
+    part({ kind: "aux", payload: pattern(16), extra: new Map([[16, ["..\\..\\Startup\\x.bat"]]]) }),
+  ]),
 
   // A resolver name is minted exactly as an extension key is, so a bare word
   // fails for the same reason: nothing says whose catalog this id is from.
@@ -1099,11 +1335,11 @@ export const invalid = {
   // a card and nowhere else, says where on the card it goes, and names no game.
   "system-part-in-a-save": bundle(map({ 0: "save", 1: "ps2" }), [
     part({ id: 0 }),
-    part({ id: 1, kind: "system", path: "BWNETCNF/BWNETCNF", payload: pattern(16, 103) }),
+    part({ id: 1, kind: "system", path: ["BWNETCNF", "BWNETCNF"], payload: pattern(16, 103) }),
   ]),
   "system-part-without-path": card("ps2", "ps2-mc", 8388608, [part({ kind: "system", payload: pattern(16, 107) })]),
   "system-part-naming-a-game": card("ps2", "ps2-mc", 8388608, [
-    part({ kind: "system", path: "BWNETCNF", game: FFX, payload: Buffer.alloc(0) }),
+    part({ kind: "system", path: ["BWNETCNF"], game: FFX, payload: Buffer.alloc(0) }),
   ]),
 
   // `taken_at` is when a state or a screenshot was taken, which an in-game save
@@ -1139,7 +1375,7 @@ export const invalid = {
 
   // Empty maps, which absence already encodes.
   "empty-core-options": bundle(map({ 0: "state", 3: MGBA, 8: map({ 4: new Map() }) }), [smallStatePart()]),
-  "empty-firmware": bundle(map({ 0: "state", 3: MGBA, 8: map({ 2: new Map() }) }), [smallStatePart()]),
+  "empty-firmware": bundle(map({ 0: "state", 3: MGBA, 8: map({ 2: [] }) }), [smallStatePart()]),
 
   // A digest has to match the length its algorithm tag implies, and the tag has
   // to be one of the four the shared type defines. Neither is recoverable by
@@ -1184,7 +1420,7 @@ export const invalid = {
     part({ id: 0, role: "cartridge", payload: pattern(512, 21), extra: n64Chip("eeprom-4k") }),
     nested(
       bundle(map({ 0: "card", 1: "n64", 4: map({ 0: "n64-cpak", 1: 32768 }) }), [
-        nested(smallSave("n64", MK64), { id: 0, role: "controller-pak-1", path: "MARIOKART64", slot: 1 }),
+        nested(smallSave("n64", MK64), { id: 0, role: "controller-pak-1", path: ["MARIOKART64"], slot: 1 }),
       ]),
       { id: 1, role: "controller-pak-1" },
     ),
@@ -1210,13 +1446,13 @@ export const invalid = {
   // the bound bytes.
   "bundle-part-with-content-type": card("psx", "ps1-mc", 131072, [
     (() => {
-      const p = nested(smallSave(), { id: 0, role: "memcard-1", path: "BASLUS-00594", slot: 1 });
+      const p = nested(smallSave(), { id: 0, role: "memcard-1", path: ["BASLUS-00594"], slot: 1 });
       p.set(6, "application/vnd.1saves+cbor");
       return p;
     })(),
   ]),
   "bundle-part-with-binding": card("psx", "ps1-mc", 131072, [
-    nested(smallSave(), { id: 0, role: "memcard-1", path: "BASLUS-00594", slot: 1, binding: "device" }),
+    nested(smallSave(), { id: 0, role: "memcard-1", path: ["BASLUS-00594"], slot: 1, binding: "device" }),
   ]),
 
   // Part key 12 is an index copy of a nested bundle's `system`, so it sits on a
@@ -1236,6 +1472,96 @@ export const invalid = {
   "bound-to-naming-another-target": bundle(map({ 0: "save", 1: "wii" }), [
     part({ payload: pattern(16), binding: "device", extra: new Map([[14, map({ 1: pattern(8, 3) })]]) }),
   ]),
+
+  // An element left out at the end of the top-level array is not written. A
+  // `null` there would be a second way to say a bundle has no archive, or no
+  // element past it. A decoder rejects the second even though it carries an
+  // element it does not know: no array ends in `null`.
+  "archive-null-at-the-end": new Tag(BUNDLE_TAG, [map({ 0: "save", 1: "gb" }), [part()], null]),
+  "archive-then-null": new Tag(BUNDLE_TAG, [map({ 0: "save", 1: "gb" }), [part()], map({ 6: "unaltered" }), null]),
+
+  // Every key of an archive map is optional, so an empty one says nothing and is
+  // left out. So is an empty item, rights map or list, and an empty term.
+  "archive-empty": archived(new Map()),
+  "archive-item-empty": archived(map({ 5: new Map() })),
+  "archive-rights-empty": archived(map({ 8: new Map() })),
+  "archive-images-empty": archived(map({ 5: map({ 7: [] }) })),
+  "archive-files-empty": archived(map({ 4: [] })),
+  "archive-credits-empty-list": archived(map({ 7: map({ player: [] }) })),
+  "archive-subject-empty": archived(map({ 10: [""] })),
+
+  // Zero reads is no capture at all.
+  "archive-reads-zero": archived(map({ 3: 0 })),
+
+  // A date is tag 1 over whole seconds, or EDTF text to the day or coarser. A
+  // time of day in text is a moment, which takes tag 1, and free-form text is
+  // no date at all.
+  "archive-date-with-time": archived(map({ 2: "1998-11-21T10:00:00Z" })),
+  "archive-date-not-edtf": archived(map({ 1: "circa 1999" })),
+  "archive-date-as-float": archived(map({ 2: new Tag(1, new Float(1794913200.5)) })),
+
+  // Level 1 of EDTF leaves digits unknown from the right only. A year with an
+  // `X` names no month, and an unknown month names no known day. Both are level
+  // 2, which a level-1 parser rejects.
+  "archive-date-unknown-year-with-a-month": archived(map({ 1: "199X-04" })),
+  "archive-date-unknown-month-with-a-day": archived(map({ 1: "1999-XX-15" })),
+  "archive-restricted-until-as-text": archived(map({ 8: map({ 3: "2050-01-01" }) })),
+
+  // A file carried whole names its part and nothing the payload gives. A file
+  // left behind gives its length. Each names itself with a path, and its zone
+  // is one real zones occupy.
+  "archive-file-with-part-and-size": archived(map({ 4: [map({ 0: ["a.sav"], 1: 4, 4: 0 })] })),
+  "archive-file-with-part-and-hashes": archived(
+    map({ 4: [map({ 0: ["a.sav"], 3: [new Tag(18542, pattern(20, 7))], 4: 0 })] }),
+  ),
+  "archive-file-without-part-or-size": archived(map({ 4: [map({ 0: ["a.sav"], 2: [CAPTURED_AT] })] })),
+  "archive-file-without-a-name": archived(map({ 4: [map({ 1: 4 })] })),
+  "archive-file-name-as-text": archived(map({ 4: [map({ 0: "a.sav", 1: 4 })] })),
+  "archive-file-zone-out-of-range": archived(map({ 4: [map({ 0: ["a.sav"], 1: 4, 2: [CAPTURED_AT, 86400] })] })),
+
+  // A catalog, an authority file and a credit role are named the way the spec
+  // says: the first two in reverse-DNS, the role as a slug from its list. A
+  // person is credited under a name, and a rights statement is a URI.
+  "archive-ids-not-reverse-dns": archived(map({ 0: map({ museum: 1 }) })),
+  "archive-credit-role-reverse-dns": archived(map({ 7: map({ "io.example.tester": [map({ 0: "A. Tester" })] }) })),
+  "archive-battery-reverse-dns": archived(map({ 5: map({ 5: "io.example.supercap" }) })),
+  "archive-agent-without-name": archived(map({ 7: map({ player: [map({ 1: map({ "org.example": 1 }) })] }) })),
+  "archive-statement-not-a-uri": archived(map({ 8: map({ 0: "CC0-1.0" }) })),
+
+  // An attachment names itself with a path, and says what its bytes are. A list
+  // of none is left out. An image is named by its attachment's name, never by a
+  // part's id.
+  "archive-attachments-empty": archived(map({ 11: [] })),
+  "archive-attachment-without-content-type": archived(map({ 11: [map({ 0: ["a.tiff"], "-1": pattern(16) })] })),
+  "archive-attachment-without-a-name": archived(map({ 11: [map({ 1: "image/tiff", "-1": pattern(16) })] })),
+  "archive-attachment-name-as-text": archived(map({ 11: [attachment("a.tiff", pattern(16))] })),
+  "archive-image-as-a-part-id": archived(map({ 5: map({ 7: [0] }) })),
+
+  // A file kept whole names exactly one place its bytes are, and no hash those
+  // bytes already give.
+  "archive-file-with-part-and-attachment": archived(
+    map({ 4: [map({ 0: ["a.sav"], 4: 0, 5: ["a.sav"] })], 11: [attachment(["a.sav"], pattern(16))] }),
+  ),
+  "archive-file-with-attachment-and-hashes": archived(
+    map({
+      4: [map({ 0: ["a.sav"], 3: [new Tag(18542, pattern(20, 7))], 5: ["a.sav"] })],
+      11: [attachment(["a.sav"], pattern(16))],
+    }),
+  ),
+
+  // A `filename` is a path, on an `aux` part or a kind a producer minted. A
+  // save part has the save's own address, and no name of its own.
+  "filename-on-a-save-part": bundle(map({ 0: "save" }), [part({ extra: new Map([[16, ["a.sav"]]]) })]),
+  "filename-as-text": bundle(map({ 0: "save" }), [
+    part({ kind: "aux", payload: pattern(16), extra: new Map([[16, "a.sav"]]) }),
+  ]),
+  "filename-empty": bundle(map({ 0: "save" }), [
+    part({ kind: "aux", payload: pattern(16), extra: new Map([[16, []]]) }),
+  ]),
+
+  // A relation names a bundle by its content hash, which is a SHA-256 under tag
+  // 18540 and nothing else.
+  "archive-relation-not-sha256": archived(map({ 9: map({ "derived-from": [new Tag(18542, pattern(20, 3))] }) })),
 
   // The file is one tagged item and nothing else. Trailing bytes, the
   // self-describe tag in front, or no bundle tag at all each make it something
@@ -1343,7 +1669,9 @@ export const malformedDeterminism = {
     map({
       0: "state",
       3: MGBA,
-      8: map({ 2: map({ "gba_bios.bin": [new Tag(18542, pattern(20, 7)), new Tag(18540, pattern(32, 11))] }) }),
+      8: map({
+        2: [map({ 0: ["gba_bios.bin"], 1: [new Tag(18542, pattern(20, 7)), new Tag(18540, pattern(32, 11))] })],
+      }),
     }),
     [smallStatePart()],
   ),
@@ -1355,13 +1683,61 @@ export const malformedDeterminism = {
     part({
       id: 0,
       role: "memcard-1",
-      path: "BASLUS-00594",
+      path: ["BASLUS-00594"],
       slot: 1,
       kind: "bundle",
       system: "psx",
       payload: Buffer.from("da3153415682a2006473617665016370737881a3" + "1800" + PART_SHA + PART_PAYLOAD, "hex"),
     }),
   ]),
+
+  // An archive map's subjects, and each list of content hashes in its
+  // relations, run in ascending order with nothing repeated. Otherwise one set
+  // has as many encodings as it has orderings.
+  "archive-subjects-out-of-order": archived(map({ 10: ["pokemon", "name removed"] })),
+  "archive-subjects-repeated": archived(map({ 10: ["pokemon", "pokemon"] })),
+  "archive-relations-out-of-order": archived(
+    map({ 9: map({ "same-as": contentHashes(gbSave, smallSave("gb", POKEMON)).reverse() }) }),
+  ),
+  "archive-relations-repeated": archived(
+    map({ 9: map({ "same-as": [...contentHashes(gbSave), ...contentHashes(gbSave)] }) }),
+  ),
+
+  // A list keyed by path runs in ascending order of path, segment by segment,
+  // with no path repeated: `firmware`, and an archive map's `files` and
+  // `attachments`. A path that runs out first sorts first.
+  "firmware-out-of-order": bundle(
+    map({
+      0: "state",
+      3: MGBA,
+      8: map({
+        2: [
+          map({ 0: ["gba_bios.bin"], 1: [new Tag(18542, pattern(20, 7))] }),
+          map({ 0: ["gba"], 1: [new Tag(18542, pattern(20, 9))] }),
+        ],
+      }),
+    }),
+    [smallStatePart()],
+  ),
+  "firmware-path-repeated": bundle(
+    map({
+      0: "state",
+      3: MGBA,
+      8: map({
+        2: [
+          map({ 0: ["gba_bios.bin"], 1: [new Tag(18542, pattern(20, 7))] }),
+          map({ 0: ["gba_bios.bin"], 1: [new Tag(18542, pattern(20, 9))] }),
+        ],
+      }),
+    }),
+    [smallStatePart()],
+  ),
+  "archive-files-out-of-order": archived(
+    map({ 4: [map({ 0: ["saves", "a.sav"], 1: 4 }), map({ 0: ["saves"], 1: 8 })] }),
+  ),
+  "archive-attachments-repeated": archived(
+    map({ 11: [attachment(["a.tiff"], pattern(16)), attachment(["a.tiff"], pattern(16, 3))] }),
+  ),
 };
 
 // ---------------------------------------------------------------------------
@@ -1383,7 +1759,7 @@ export const malformedStructure = {
   // A `bundle` part's payload has to decode as a bundle at all, and as a shape
   // its holder may hold. This one is a plain save's bytes.
   "bundle-part-payload-not-a-bundle": card("psx", "ps1-mc", 131072, [
-    part({ id: 0, role: "memcard-1", path: "BASLUS-00594", kind: "bundle", payload: pattern(16, 5), system: "psx" }),
+    part({ id: 0, role: "memcard-1", path: ["BASLUS-00594"], kind: "bundle", payload: pattern(16, 5), system: "psx" }),
   ]),
 
   // A collection never holds another collection.
@@ -1415,7 +1791,7 @@ export const malformedStructure = {
     nested(bundle(map({ 0: "save", 1: "psx", 2: FF7 }), [part({ role: "primary", payload: pattern(16, 3) })]), {
       id: 1,
       role: "memcard-1",
-      path: "BASCUS-94163FF7-S01",
+      path: ["BASCUS-94163FF7-S01"],
       slot: 2,
     }),
   ]),
@@ -1430,7 +1806,7 @@ export const malformedStructure = {
   // extracting a save a byte copy. Here it names bytes the payload is not.
   "bundle-part-sha256-mismatch": card("psx", "ps1-mc", 131072, [
     (() => {
-      const p = nested(innerSave, { id: 0, role: "memcard-1", path: "BASLUS-00594" });
+      const p = nested(innerSave, { id: 0, role: "memcard-1", path: ["BASLUS-00594"] });
       p.set(9, new Tag(18540, sha256(Buffer.from("something else"))));
       return p;
     })(),
@@ -1449,7 +1825,7 @@ export const malformedStructure = {
     nested(bundle(map({ 0: "save", 1: "sega-cd" }), [part({ payload: pattern(16, 13) })]), {
       id: 1,
       role: "internal",
-      path: "second",
+      path: ["second"],
     }),
   ]),
 
@@ -1463,7 +1839,7 @@ export const malformedStructure = {
   // one slot when it was read.
   "card-parts-disagree-on-role": card("psx", "ps1-mc", 131072, [
     smallCardEntry,
-    nested(smallSave("psx", FF7), { id: 1, role: "memcard-2", path: "BASCUS-94163FF7-S01", slot: 2 }),
+    nested(smallSave("psx", FF7), { id: 1, role: "memcard-2", path: ["BASCUS-94163FF7-S01"], slot: 2 }),
   ]),
 
   // A state bundle holds exactly one state part. Without one there is nothing
@@ -1487,25 +1863,25 @@ export const malformedStructure = {
   // ahead of the file's, so a writer has made the directory before it reaches
   // the file. Here the directory is missing, and then it comes too late.
   "system-file-without-its-directory": card("ps2", "ps2-mc", 8388608, [
-    part({ kind: "system", path: "BWNETCNF/icon.sys", dirent: pattern(512, 8), payload: pattern(16, 9) }),
+    part({ kind: "system", path: ["BWNETCNF", "icon.sys"], dirent: pattern(512, 8), payload: pattern(16, 9) }),
   ]),
   "system-file-before-its-directory": card("ps2", "ps2-mc", 8388608, [
-    part({ id: 0, kind: "system", path: "BWNETCNF/icon.sys", dirent: pattern(512, 8), payload: pattern(16, 9) }),
-    part({ id: 1, kind: "system", path: "BWNETCNF", dirent: pattern(512, 7), payload: Buffer.alloc(0) }),
+    part({ id: 0, kind: "system", path: ["BWNETCNF", "icon.sys"], dirent: pattern(512, 8), payload: pattern(16, 9) }),
+    part({ id: 1, kind: "system", path: ["BWNETCNF"], dirent: pattern(512, 7), payload: Buffer.alloc(0) }),
   ]),
 
   // A Neo Geo save's `path` is its NGH number in four lowercase hex digits, a
   // dash, then its sub-number in one more. Sub-number 10 is `a` and NGH 201 is
   // `0201`, so neither of these is how a producer spells them.
-  "neogeo-path-uppercase": neogeoCard({ path: "0201-A", dirent: Buffer.from([0x0a, 0x02, 0x01, 0x05]) }),
-  "neogeo-path-unpadded": neogeoCard({ path: "201-0" }),
+  "neogeo-path-uppercase": neogeoCard({ path: ["0201-A"], dirent: Buffer.from([0x0a, 0x02, 0x01, 0x05]) }),
+  "neogeo-path-unpadded": neogeoCard({ path: ["201-0"] }),
 
   // A `dirent` is as long as its card's format makes it. A Neo Geo entry is
   // four bytes, and this one stops at three. A PS1 entry is 128 bytes, and
   // this one is 127.
   "dirent-wrong-length": neogeoCard({ dirent: Buffer.from([0x00, 0x02, 0x01]) }),
   "ps1-dirent-wrong-length": card("psx", "ps1-mc", 131072, [
-    nested(smallSave(), { id: 0, role: "memcard-1", path: "BASLUS-00594", slot: 1, dirent: pattern(127, 3) }),
+    nested(smallSave(), { id: 0, role: "memcard-1", path: ["BASLUS-00594"], slot: 1, dirent: pattern(127, 3) }),
   ]),
 
   // A Neo Geo card's `system_area` is its whole 64-byte header block, which
@@ -1516,13 +1892,13 @@ export const malformedStructure = {
   // An N64 note's `path` is its name decoded through the pak's character
   // table, which has no lowercase letters. So this spelling cannot have come
   // from a note, and a producer leaves `path` out rather than invent one.
-  "n64-path-outside-the-table": n64Pak("MarioKart64"),
+  "n64-path-outside-the-table": n64Pak(["MarioKart64"]),
 
   // A note's name is 16 bytes, so its spelling runs to 16 characters at most
   // before any extension. This one has 17 and no extension. Its extension is 4
   // bytes, so the next one has 5 after the dot.
-  "n64-path-longer-than-a-note-name": n64Pak("MARIOKART64DELUXE"),
-  "n64-path-extension-too-long": n64Pak("MARIOKART64.ABCDE"),
+  "n64-path-longer-than-a-note-name": n64Pak(["MARIOKART64DELUXE"]),
+  "n64-path-extension-too-long": n64Pak(["MARIOKART64.ABCDE"]),
 
   // An N64 cartridge's chip fixes how long its payload is. A 16 Kbit EEPROM is
   // 2048 bytes, and this payload is the 512 of a 4 Kbit one, which is the
@@ -1572,8 +1948,8 @@ export const malformedStructure = {
   // A cartridge has one save chip, so a bundle naming `n64` holds one
   // `cartridge` part at most. These two differ only in `path`.
   "n64-two-cartridge-parts": bundle(map({ 0: "save", 1: "n64", 2: MK64 }), [
-    part({ id: 0, role: "cartridge", path: "eeprom", payload: pattern(512, 21), extra: n64Chip("eeprom-4k") }),
-    part({ id: 1, role: "cartridge", path: "sram", payload: pattern(32768, 23), extra: n64Chip("sram-256k") }),
+    part({ id: 0, role: "cartridge", path: ["eeprom"], payload: pattern(512, 21), extra: n64Chip("eeprom-4k") }),
+    part({ id: 1, role: "cartridge", path: ["sram"], payload: pattern(32768, 23), extra: n64Chip("sram-256k") }),
   ]),
 
   // A Controller Pak is a card, and a note is a save on it. No part of a save
@@ -1581,7 +1957,7 @@ export const malformedStructure = {
   // flattened out of the card it belongs on.
   "n64-note-as-a-save-part": bundle(map({ 0: "save", 1: "n64", 2: MK64 }), [
     part({ id: 0, role: "cartridge", payload: pattern(512, 21), extra: n64Chip("eeprom-4k") }),
-    part({ id: 1, role: "controller-pak-1", path: "MARIOKART64", slot: 1, payload: pattern(256) }),
+    part({ id: 1, role: "controller-pak-1", path: ["MARIOKART64"], slot: 1, payload: pattern(256) }),
   ]),
 
   // A 64DD disk's save holds its RAM area in one `save` part with no role, which
@@ -1592,7 +1968,7 @@ export const malformedStructure = {
   ]),
   "n64dd-disk-with-two-save-parts": bundle(map({ 0: "save", 1: "n64dd" }), [
     part({ id: 0, payload: pattern(1942080, 89) }),
-    part({ id: 1, path: "extra", payload: pattern(16, 3) }),
+    part({ id: 1, path: ["extra"], payload: pattern(16, 3) }),
   ]),
 
   // A 64DD disk's save is the whole of its RAM area, which no disk type makes
@@ -1603,6 +1979,60 @@ export const malformedStructure = {
   // A DS card's save is as long as one of its chips. 8314 bytes is an 8 KiB EEPROM with DeSmuME's
   // footer still on, which no card holds.
   "nds-card-wrong-size": bundle(map({ 0: "save", 1: "nds" }), [part({ payload: pattern(8314, 91) })]),
+
+  // An item's `images` names attachments in its own archive map that hold an
+  // image, each once. Not an attachment that is not there, not a PDF, and not
+  // one photo twice.
+  "archive-image-naming-no-attachment": archived(map({ 5: map({ 7: [["front.tiff"]] }) })),
+  "archive-image-not-an-image": archived(
+    map({ 5: map({ 7: [["manual.pdf"]] }), 11: [attachment(["manual.pdf"], pattern(16), "application/pdf")] }),
+  ),
+  "archive-image-named-twice": archived(
+    map({ 5: map({ 7: [["front.tiff"], ["front.tiff"]] }), 11: [attachment(["front.tiff"], pattern(16))] }),
+  ),
+
+  // A file kept whole names a part of its own bundle, or an attachment in its
+  // own archive map.
+  "archive-file-naming-no-part": archived(map({ 4: [map({ 0: ["a.sav"], 4: 5 })] })),
+  "archive-file-naming-no-attachment": archived(map({ 4: [map({ 0: ["a.sav"], 5: ["a.sav"] })] })),
+
+  // EDTF text names a day the calendar has, and a span runs forward between
+  // two dates. The schema checks the digits, and none of these.
+  "archive-date-impossible-day": archived(map({ 1: "1999-02-30" })),
+  "archive-interval-ending-before-it-starts": archived(map({ 1: "2001/1998" })),
+  "archive-interval-of-one-date": archived(map({ 1: "1998/1998" })),
+
+  // Every bundle inside a restricted one repeats the restriction, no earlier,
+  // at every depth. Otherwise a save split out of a restricted card or a
+  // collection could be published at once.
+  "archive-restriction-not-repeated": bundle(
+    map({ 0: "collection" }),
+    [smallEntry],
+    map({ 8: map({ 3: RESTRICTED_UNTIL }) }),
+  ),
+  "archive-restriction-earlier-inside": bundle(
+    map({ 0: "collection" }),
+    [restrictedEntry(new Tag(1, 1893456000))],
+    map({ 8: map({ 3: RESTRICTED_UNTIL }) }),
+  ),
+  "archive-restriction-not-repeated-two-levels-down": bundle(
+    map({ 0: "collection" }),
+    [
+      nested(
+        bundle(
+          map({ 0: "card", 1: "psx", 4: map({ 0: "ps1-mc", 1: 131072 }) }),
+          [nested(smallSave(), { id: 0, path: ["BASLUS-00594"], game: MGS })],
+          map({ 8: map({ 3: RESTRICTED_UNTIL }) }),
+        ),
+        { id: 0 },
+      ),
+    ],
+    map({ 8: map({ 3: RESTRICTED_UNTIL }) }),
+  ),
+
+  // A path's segments run to at most 512 bytes together, so a consumer can size
+  // the head region. Each of these is short enough on its own.
+  "path-too-long": bundle(map({ 0: "save" }), [part({ path: ["a".repeat(200), "b".repeat(200), "c".repeat(200)] })]),
 };
 
 // ---------------------------------------------------------------------------
@@ -1613,7 +2043,7 @@ export const malformedStructure = {
 
 export const roundTrip = {
   // An integer key nobody has assigned yet, on a part and on the header.
-  "part-unknown-integer-key": bundle(map({ 0: "save" }), [part({ extra: new Map([[16, "later"]]) })]),
+  "part-unknown-integer-key": bundle(map({ 0: "save" }), [part({ extra: new Map([[17, "later"]]) })]),
   "header-unknown-integer-key": bundle(map({ 0: "save", 16: "later" }), [part()]),
 
   // A shape this version does not define. A decoder keeps the bundle, and
@@ -1623,7 +2053,7 @@ export const roundTrip = {
   // A card format this version does not list. A consumer keeps the card and
   // declines to write it, since it cannot rebuild what it cannot read.
   "card-format-unknown": bundle(map({ 0: "card", 1: "ps3", 4: map({ 0: "ps3-mc", 1: 131072 }) }), [
-    nested(smallSave("ps3", map({ 4: "Unknown" })), { id: 0, path: "SAVE0" }),
+    nested(smallSave("ps3", map({ 4: "Unknown" })), { id: 0, path: ["SAVE0"] }),
   ]),
 
   // A new name in each of the other lists the spec owns. A kind the decoder does
@@ -1635,4 +2065,24 @@ export const roundTrip = {
   "binding-unknown": bundle(map({ 0: "save", 1: "wii" }), [part({ binding: "region" })]),
   "origin-unknown": bundle(map({ 0: "state", 3: MGBA, 9: "rewind" }), [smallStatePart()]),
   "device-kind-unknown": bundle(map({ 0: "save", 1: "gb", 3: map({ 0: "phone", 2: "io.example.app" }) }), [part()]),
+
+  // A new name in each of the archive map's lists, and a key a later version
+  // assigns inside the map. Each is a label a decoder carries.
+  "archive-alteration-unknown": archived(map({ 6: "translated" })),
+  "archive-battery-unknown": archived(map({ 5: map({ 5: "capacitor" }) })),
+  "archive-credit-role-unknown": archived(map({ 7: map({ translator: [map({ 0: "A. Translator" })] }) })),
+  "archive-relation-unknown": archived(map({ 9: map({ "part-of": contentHashes(gbSave) }) })),
+  "archive-unknown-integer-key": archived(map({ 12: "later" })),
+
+  // An element a later version adds to the top-level array, after an archive
+  // and after none. Every element past the parts is optional, so one left out
+  // before a later one is `null`. A decoder carries both and reads the second as
+  // a bundle with no archive.
+  "top-level-element-unknown": new Tag(BUNDLE_TAG, [
+    map({ 0: "save", 1: "gb" }),
+    [part()],
+    map({ 6: "unaltered" }),
+    "later",
+  ]),
+  "top-level-element-after-no-archive": new Tag(BUNDLE_TAG, [map({ 0: "save", 1: "gb" }), [part()], null, "later"]),
 };

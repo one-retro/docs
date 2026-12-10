@@ -15,7 +15,7 @@ label = {
   ? 1 => line,     ; detail - what it says about the save beyond its name
 }
 
-; Byte length rather than character count, and "" is absence, the way `path`
-; has it in the format's own schema. The longest of these on real hardware is a
+; Byte length rather than character count, and "" is absence, the way a path's
+; segment has it in the format's own schema. The longest of these on real hardware is a
 ; PS1 title at 64 bytes, so the ceiling is headroom and not a target.
 line = tstr .size (1..256)

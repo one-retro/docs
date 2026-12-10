@@ -49,9 +49,14 @@ Both are malformed, and neither is recoverable by guessing.
 
 - A consumer that does not implement an algorithm in the table still round-trips the value unchanged, and skips it when
   matching.
-- Where a specification holds several hash values together, it holds at most one per algorithm, sorted ascending by tag
-  number. Ascending tag number puts the two standard tags before the two local ones, which is arbitrary but stable, and
-  a deterministic encoding needs an order more than it needs a meaningful one.
+- Where a specification holds several hash values of one file together, it holds at most one per algorithm, sorted
+  ascending by tag number. Ascending tag number puts the two standard tags before the two local ones, which is arbitrary
+  but stable, and a deterministic encoding needs an order more than it needs a meaningful one.
+
+A list that names several files, one hash value each, is a different thing, and the specification that holds it gives
+its order. An archive map's [`relations`](/specifications/bundle/#relations) is one: several bundles, each by its
+SHA-256.
+
 - Two hash values are equal when their tags are equal and their digest bytes are equal. Values with different tags never
   compare, even when both identify the same file.
 

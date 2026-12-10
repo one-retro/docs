@@ -165,7 +165,15 @@ since two parts with the same [content hash](/specifications/bundle/#content-has
 will do. A clock on both headers is the same clock read twice, and a consumer settles it the same way.
 
 A merged bundle is newly assembled, so its `bundled_at` is the time of the merge and its `source` is whatever performed
-it. What each component says about itself is untouched, because merging moves nested bundles whole and never opens one.
+it. Its [archive map](/specifications/bundle/#2-archive-map) can name the two it came from under `derived-from`. What
+each component says about itself is untouched, because merging moves nested bundles whole and never opens one.
+
+Each component of a restricted source carries the restriction itself, so it still holds once merged, and the merge opens
+nothing to keep it. The merged bundle carries a `restricted_until` of its own only where every component carries one at
+least as late, as [Rights](/specifications/bundle/#rights) requires.
+
+Anything else the merged map takes from a source's, such as a file that names a part, names that part by its `id` in the
+merged bundle.
 
 Merging the _contents_ of two components is a different question and not one this format answers. Two dumps of one card
 whose directories disagree need a rule about which save wins, and that rule belongs to whatever is doing the merging.

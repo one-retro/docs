@@ -14,15 +14,28 @@ need that page and their shape's, and come here for a field they have to get exa
 
 ## Top-Level CBOR Document
 
-The bundle is a CBOR array of two elements. There is no format or version field: the application tag identifies the
-document, and from 1.0 [its major version](/specifications/universal-saves-format/#format-overview).
+The bundle is a CBOR array: the header, the parts, and an archive map where the bundle has one. There is no format or
+version field: the application tag identifies the document, and from 1.0
+[its major version](/specifications/universal-saves-format/#format-overview).
 
 ```text
 [
-  <header>,  // what this bundle is: identity, provenance, interpretation
-  <parts>,   // the bytes: array of typed parts, numbered
+  <header>,   // what this bundle is: identity, provenance, interpretation
+  <parts>,    // the bytes: array of typed parts, numbered
+  <archive>,  // optional: what an archive records about them
 ]
 ```
+
+The header and the parts are required. Every element after them is optional, this version's archive map included, and a
+later version may add elements after it.
+
+- An element a bundle leaves out at the end of the array **MUST NOT** be written.
+- An element a bundle leaves out before one it carries **MUST** be `null`.
+- A decoder **MUST** accept elements past those this version defines, and round-trip each unchanged.
+
+So a bundle without an archive is two elements, never three with a `null`, and no bundle's array ends in `null`, however
+many elements it has. An element a later version adds is that version's, as an
+[unknown integer key](/specifications/universal-saves-format/#additive-integer-keys) is.
 
 ### [0] Header (`map`)
 
@@ -260,14 +273,14 @@ value does not apply. A producer that records none of it leaves the map out. The
 [extension keys](/specifications/universal-saves-format/#extensions), as the header does, for a condition none of its
 keys names.
 
-| Key | Name             | Type | Notes                                                                                                                                                                                                                                   |
-| --- | ---------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0   | `byte_order`     | text | `"little"` or `"big"`: the host's. Absent where the core's states do not depend on it.                                                                                                                                                  |
-| 1   | `word_size`      | uint | `32` or `64`: the host's, in bits. Absent where the core's states do not depend on it.                                                                                                                                                  |
-| 2   | `firmware`       | map  | Each file the machine booted, keyed by the path the core loads it from, to its [hash values](/specifications/common-types/hash-value/). A key follows the rules of a part's [`path`](#part-map). Absent where the core ran without one. |
-| 3   | `language`       | text | The machine's language setting, as a BCP 47 tag: `"ja"`, `"en-US"`, `"zh-Hans"`. Absent where the system has no such setting.                                                                                                           |
-| 4   | `options`        | map  | The core's options, text to text, under the names the core gives them.                                                                                                                                                                  |
-| 5   | `format_version` | uint | The version the emulator stamps on its states outside the core's data, as DuckStation does in its file's header. Absent where the version sits inside the data, where the state part already carries it.                                |
+| Key | Name             | Type  | Notes                                                                                                                                                                                                                                                   |
+| --- | ---------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | `byte_order`     | text  | `"little"` or `"big"`: the host's. Absent where the core's states do not depend on it.                                                                                                                                                                  |
+| 1   | `word_size`      | uint  | `32` or `64`: the host's, in bits. Absent where the core's states do not depend on it.                                                                                                                                                                  |
+| 2   | `firmware`       | array | Each file the machine booted, as a map: its [path](#paths) as the core loads it (key 0), and its [hash values](/specifications/common-types/hash-value/) (key 1). In order of path, as [Paths](#paths) gives it. Absent where the core ran without one. |
+| 3   | `language`       | text  | The machine's language setting, as a BCP 47 tag: `"ja"`, `"en-US"`, `"zh-Hans"`. Absent where the system has no such setting.                                                                                                                           |
+| 4   | `options`        | map   | The core's options, text to text, under the names the core gives them.                                                                                                                                                                                  |
+| 5   | `format_version` | uint  | The version the emulator stamps on its states outside the core's data, as DuckStation does in its file's header. Absent where the version sits inside the data, where the state part already carries it.                                                |
 
 A language tag is written in the case [BCP 47](https://www.rfc-editor.org/rfc/rfc5646#section-2.1.1) gives it. The
 language is in lower case, a script in title case and a region in upper case. So one setting has one spelling. The tag
@@ -308,9 +321,14 @@ parts for portability. Keeping the image alongside the split saves is how a prod
 
 `aux` is the escape hatch that keeps the vocabulary small. A producer with a blob the format has no name for carries it
 as `aux` with a `content_type`, rather than minting a kind. A name that only describes the bytes changes nothing about
-how a consumer handles them. And a consumer handles a minted kind it does not recognise as `aux` in the end anyway. Box
-art and the container file a bundle was read from belong here. A screenshot has a kind of its own, because a consumer
-shows it rather than carrying it.
+how a consumer handles them. And a consumer handles a minted kind it does not recognise as `aux` in the end anyway. A
+screenshot has a kind of its own, because a consumer shows it rather than carrying it.
+
+An `aux` part holds bytes the bundle needs, such as a block of an emulator's file that nothing else has a place for.
+Bytes an archive keeps only for the record, such as box art or the file a bundle was read from, are an
+[attachment](#attachments) in its archive map instead. An `aux` part, and a part of a kind a producer minted, may carry
+a `filename`: the [path](#paths) its bytes go by as a file of their own. A consumer writing the part out to a file
+writes it there.
 
 ##### Minting a kind
 
@@ -339,8 +357,10 @@ The rules a decoder enforces:
   save a byte copy rather than a re-encode, and it lets two producers of the same save agree on what to call it.
 - **A malformed nested bundle makes its holder malformed.** So a decoder that finds one
   [rejects the whole file](/specifications/universal-saves-format/#rejecting-a-malformed-bundle).
-- **Nothing is inherited.** An inner bundle does not read `system`, `game` or `source` from the enclosing header. It
-  means the same thing sliced out as it does in place, which is the entire point.
+- **Nothing in the header is inherited.** An inner bundle does not read `system`, `game` or `source` from the enclosing
+  header. It means the same thing sliced out as it does in place, which is the entire point. One key of an
+  [archive map](#2-archive-map), [`restricted_until`](#rights), binds the bundles it holds, and each of them repeats it,
+  so it still holds once one is sliced out.
 - **What a bundle may hold follows from its shape**, and decoders MUST enforce it. A
   [collection](/specifications/collections/) holds any shape but another collection. A [device](/specifications/device/)
   holds cards and saves, and a [card](/specifications/cards/) holds saves. A [save](/specifications/saves/), a
@@ -379,7 +399,7 @@ has no bundle to hash, and so no [content hash](#content-hash) to carry, slice o
 | 0   | `id`           | uint        | yes  | Stable numeric identifier within the bundle, any CBOR unsigned integer, unique among its parts. `id` is what an extension key names when it needs to point at one particular part. See below.                                                                                                                                                                                                                                          |
 | 1   | `kind`         | text        | no   | What this part's bytes are. Absent means `save`. See [Part kinds](#part-kinds).                                                                                                                                                                                                                                                                                                                                                        |
 | 2   | `role`         | text        | no   | Which socket these bytes came out of, not what medium they are on: a controller pak is a card that lives in a controller. Absent means `"primary"`, the only socket or the principal one. A [slug](/specifications/common-types/slug/) from the [Save Roles registry](/registries/roles/), which grows by a PR. A role a consumer does not recognise is handled as [Slug](/specifications/common-types/slug/#an-unfamiliar-slug) says. |
-| 3   | `path`         | text        | no   | Where these bytes sat in the container they came from, as a relative path. Absent when the role is the whole address. On a card's [`bundle`](#nested-bundles) part, the name the card's directory holds for that save, which is what tells two saves of one game apart. On a [`system`](#part-kinds) part, which requires it, where the entry sits on the card. See below.                                                             |
+| 3   | `path`         | array       | no   | Where these bytes sat in the container they came from, as a [path](#paths). Absent when the role is the whole address. On a card's [`bundle`](#nested-bundles) part, the name the card's directory holds for that save, which is what tells two saves of one game apart. On a [`system`](#part-kinds) part, which requires it, where the entry sits on the card. See below.                                                            |
 | 4   | `slot`         | uint        | no   | The index this part occupied in whatever container it came out of: a card's directory slot, an emulator's save-state slot. Display order, not an address. A writer that packs the parts into different slots has not done anything wrong.                                                                                                                                                                                              |
 | 5   | `dirent`       | byte string | no   | That container's own directory entry for this part, verbatim. Fully opaque: this spec never says what a byte inside it means, which is what keeps a card-format parser out of the container. Its length is fixed by the container's format; see below.                                                                                                                                                                                 |
 | 6   | `content_type` | text        | no   | Media type of the payload. A `screenshot` requires it and a `state` has none to name. For any other [kind](#part-kinds) it is optional. It is the only place the format says what a blob is, so set it whenever there is a registered type to name.                                                                                                                                                                                    |
@@ -390,15 +410,14 @@ has no bundle to hash, and so no [content hash](#content-hash) to carry, slice o
 | 13  | `binding`      | text        | no   | Present when this payload is bound to the console, account or medium it came from, so it will not restore anywhere else. `device` \| `account` \| `device-account` \| `medium`. A spec-owned [slug](/specifications/common-types/slug/); a new one comes from a PR against this spec. Absent means the bytes are portable. See [Bound payloads](#bound-payloads).                                                                      |
 | 14  | `bound_to`     | map         | no   | What a bound payload is bound to: the console, the account or the medium, each by the identifier its system binds the bytes with. Only beside `binding`. See [Bound payloads](#bound-payloads).                                                                                                                                                                                                                                        |
 | 15  | `aspect`       | array       | no   | The ratio a screenshot shows at, as `[width, height]` in lowest terms. Only on a `screenshot` part. See [How it shows](/specifications/screenshots/#how-it-shows).                                                                                                                                                                                                                                                                     |
+| 16  | `filename`     | array       | no   | The name this part's bytes go by as a file of their own, as a [path](#paths), on an `aux` part or one of a kind a producer minted. See [Part kinds](#part-kinds).                                                                                                                                                                                                                                                                      |
 | -1  | `payload`      | bstr        | yes  | The payload bytes. Negative, so the whole unsigned range stays free for later versions; see [Additive integer keys](/specifications/universal-saves-format/#additive-integer-keys).                                                                                                                                                                                                                                                    |
 
 - Parts **MUST** sit in strictly ascending `id` order, so no two share one.
 - A decoder **MUST** reject a part whose `sha256` is not the SHA-256 of its payload.
-- A `path` **MUST NOT** begin or end with `/`, or hold an empty, `.` or `..` segment.
 
-`/` is the one separator in a `path`, and a path runs to at most 512 bytes. A producer editing a bundle keeps each
-part's `id`, and gives a removed part's `id` to no new one, so a stored reference dangles rather than pointing at
-something else.
+A producer editing a bundle keeps each part's `id`, and gives a removed part's `id` to no new one, so a stored reference
+dangles rather than pointing at something else.
 
 A `dirent`'s length is fixed by the [`format`](#card-map) of the card it came from, on every format. That holds on a
 card's own parts and on the parts of a save nested in that card. `saturn-bup` keeps its entry at the head of the save's
@@ -433,6 +452,32 @@ N64 controller pak permits two notes with the same game code and note name, and 
 
 Every part carries its bytes inline and uncompressed, so a bundle always works on its own. Keys 7 and 8 are
 [retired](/specifications/universal-saves-format/#additive-integer-keys).
+
+#### Paths
+
+A path is a list of text segments, outermost first. `["BWNETCNF", "icon.sys"]` is the file `icon.sys` in the directory
+`BWNETCNF`, and `["BASLUS-00594"]` is a name alone. Each segment is carried whole, so nothing inside one separates
+anything and no name has to be escaped to fit. A part's `path` and `filename` are paths, and so are a firmware file's
+path and the names in an [archive map](#2-archive-map).
+
+- A path **MUST** hold at least one segment.
+- A segment **MUST NOT** be empty, `.` or `..`, and **MUST NOT** hold `/` or `\`.
+- A segment **MUST** run to at most 255 bytes, and a path's segments to at most 512 bytes together.
+
+So a path is always relative, and never climbs out of where it starts. A segment holds neither separator a consumer's
+filesystem is likely to use, so joining the segments with either one gives the names the path holds and no others.
+
+- A consumer that writes anything out under a path **MUST** write it inside the folder it chose, each segment as one
+  name in the folder before it.
+- A consumer **MUST** rename or refuse a segment its filesystem cannot hold as one name, such as `CON` or `C:` on
+  Windows, rather than write it as given.
+
+A list keyed by path, as `firmware`, an archive map's `files` and its `attachments` are, has an order of its own:
+
+- Entries keyed by path **MUST** be in ascending order of path, with no path repeated.
+
+Two paths compare segment by segment, each by its UTF-8 bytes, and a path that runs out first sorts first: `["a"]`, then
+`["a", "b"]`, then `["ab"]`.
 
 #### Byte order
 
@@ -527,12 +572,245 @@ The rules:
 Two consoles writing the same save produce different bound bytes, so they produce different `sha256` values and
 different [content hashes](#content-hash). Bound saves do not deduplicate across devices, and cannot.
 
+### [2] Archive (`map`)
+
+What an archive records about a bundle beyond its bytes: when and how they were read, what they were read off, who took
+part, and what others may do with them. It is the third element of the top-level array, on every shape. Every key is
+optional, and a producer that records none of it leaves the element out. [Archives](/specifications/archives/) says how
+an archive puts it to use.
+
+The archive sits after the parts because nothing in the parts depends on it. A consumer restoring a save reads the
+header and the parts and stops. Leaving the archive off a save, a state or a screenshot gives the bundle as it was
+before anyone described it, with the content hash it had then. A card, a device or a collection gets the same only where
+nothing it holds carries an archive map of its own, since a nested map is part of the nested bundle's bytes.
+
+| Key | Name          | Type  | Notes                                                                                                                                                                                                            |
+| --- | ------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | `ids`         | map   | This bundle's entry in each catalog that holds it, keyed by the catalog's [reverse-DNS name](/specifications/common-types/reverse-dns-name/), as [`game_id`](#game-hints-map) is. An accession number goes here. |
+| 1   | `played`      | date  | When the game was played to write these bytes, as far as anyone knows. See [Dates](#dates).                                                                                                                      |
+| 2   | `captured_at` | date  | When the bytes were read off the medium or out of the files they were in. Not `bundled_at`, which can come years later.                                                                                          |
+| 3   | `reads`       | uint  | How many times the producer read the bytes and got these same bytes each time. At least 1.                                                                                                                       |
+| 4   | `files`       | array | The files the bytes were read out of. See [Files](#files).                                                                                                                                                       |
+| 5   | `item`        | map   | The physical thing the bytes were read off: a cartridge, a card, a console. See [Item](#item).                                                                                                                   |
+| 6   | `alteration`  | text  | What has happened to the bytes since the game wrote them. A spec-owned [slug](/specifications/common-types/slug/); see below.                                                                                    |
+| 7   | `credits`     | map   | The people and organisations who took part, by role. See [Credits](#credits).                                                                                                                                    |
+| 8   | `rights`      | map   | Who holds rights in the bundle, and what others may do with it. See [Rights](#rights).                                                                                                                           |
+| 9   | `relations`   | map   | Other bundles this one is related to, by [content hash](#content-hash). See [Relations](#relations).                                                                                                             |
+| 10  | `subjects`    | array | Free-form index terms: `"speedrun"`, `"tournament"`, `"debug save"`.                                                                                                                                             |
+| 11  | `attachments` | array | Files the archive keeps beside the bundle: photos of the item, a scan of its manual, the file the bytes were read out of. See [Attachments](#attachments).                                                       |
+
+- `subjects` **MUST** be in ascending order of their UTF-8 bytes, with no term repeated.
+
+One key binds everything a bundle holds, at any depth: [`restricted_until`](#rights), which each bundle inside repeats.
+Nothing else in the map reaches a nested bundle, `alteration` included. A collection's `credits` are the collection's,
+and a card's `item` is the card. A nested bundle that is to keep a description once sliced out carries an archive map of
+its own. The map is part of what a bundle says, so describing a bundle again gives it a new content hash. Its payloads
+keep their `sha256`.
+
+`alteration` says whether the bytes are still what the game wrote:
+
+| Value         | The bytes                                                                                                            |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| _(absent)_    | The producer says nothing either way.                                                                                |
+| `unaltered`   | Are what the game wrote. Nothing has changed them since, as far as the producer can vouch.                           |
+| `repaired`    | Were changed only to put back what the game wrote: a block restored from a second read, a checksum the game had set. |
+| `edited`      | Were changed by something other than the game played normally: a save editor, a cheat device, a name taken out.      |
+| `constructed` | Were never written by a game. A tool made them.                                                                      |
+
+The order this spec gives a payload's bytes, and the padding it takes out, change nothing the game wrote. A producer
+following [Byte order](#byte-order) has altered nothing.
+
+Each bundle's `alteration` answers for that bundle at its own level. A card is `edited` when something changed the card,
+such as a save copied onto it or an entry taken off it. Whether a save on it was changed is that save's own `alteration`
+to say. So the levels never contradict each other. An edited card can hold an unaltered save beside a constructed one,
+and an unaltered card can hold a save someone edited before it was written there. A nested bundle that carries no
+`alteration` says nothing either way, whatever the bundle holding it says.
+
+#### Dates
+
+`played` and `captured_at` each take one of two forms. A moment known to the second is an epoch time under tag 1, as
+`bundled_at` is. Anything known less exactly is text in the Extended Date/Time Format of
+[ISO 8601-2](https://www.loc.gov/standards/datetime/), at level 1:
+
+| Text           | Means                                   |
+| -------------- | --------------------------------------- |
+| `"1998-11-21"` | That day.                               |
+| `"1999"`       | Some time in 1999.                      |
+| `"1999~"`      | About 1999.                             |
+| `"1999-04?"`   | April 1999, though that is not certain. |
+| `"1999-04%"`   | About April 1999, and not certain.      |
+| `"199X"`       | Some year of the 1990s.                 |
+| `"1998/2001"`  | Over a span from 1998 to 2001.          |
+| `"1998/.."`    | From 1998, with no end.                 |
+| `"../2001"`    | Up to 2001, with no start.              |
+| `"1998/"`      | From 1998, to an end nobody knows.      |
+| `"/2001"`      | Up to 2001, from a start nobody knows.  |
+
+A year is four digits, a month two and a day two. `X` stands for digits nobody knows, counted from the right: the last
+one or two of a year, the whole of a month, or the whole of a day. A year with an `X` in it names no month, and a month
+of `XX` names no day but `XX`. `?`, `~` or `%` follows the date it qualifies. Nothing else EDTF defines is used here.
+
+- A date in text **MUST NOT** carry a time of day. A time of day is a moment known to the second, and takes tag 1.
+- A date in text **MUST** name a month and a day the calendar has.
+- An interval **MUST NOT** end before it starts, or name the same date at both ends.
+
+A producer writes what it knows and how well it knows it. A date known only roughly is text with `~`, and never a moment
+picked to stand for it.
+
+#### Files
+
+`files` lists each file the bytes were read out of, by its name as found: an emulator's `.srm`, the card image a donor
+sent, a save file on a flash cartridge's SD card. The name is a [path](#paths), and the list runs in its order. A
+producer keeps a directory in the name only where the directory says something about the file.
+
+| Key | Name          | Type  | Notes                                                                                                                                                                  |
+| --- | ------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | `name`        | array | The file's name as found, as a [path](#paths). Required.                                                                                                               |
+| 1   | `size`        | uint  | The file's length in bytes. Only on a file the bundle does not keep.                                                                                                   |
+| 2   | `modified_at` | array | When the filesystem says the file was last written: a reading, and the offset of its zone where the producer knows it.                                                 |
+| 3   | `hashes`      | array | The file's [hash values](/specifications/common-types/hash-value/), as a ROM's are listed in [`rom_hashes`](#game-hints-map). Only on a file the bundle does not keep. |
+| 4   | `part`        | uint  | The `id` of the part whose payload is this file's bytes, exactly.                                                                                                      |
+| 5   | `attachment`  | array | The name of the [attachment](#attachments) whose payload is this file's bytes, exactly.                                                                                |
+
+- A file **MUST** carry exactly one of `size`, `part` and `attachment`.
+- A file that carries `part` or `attachment` **MUST NOT** carry `hashes`.
+- `part` **MUST** be the `id` of a part of the same bundle.
+- `attachment` **MUST** be the name of an attachment in the same archive map.
+
+A file the bundle keeps needs no length or hash of its own, since its bytes give both and a copy could disagree with
+them. A save file that holds the save's bytes and nothing else names the save's own part. A file that holds more is
+either kept as an attachment, which it names, or described by its `size` and `hashes`.
+
+`modified_at` is carried the way an [`x.1sav.dirent`](/specifications/extensions/x.1sav.dirent/) time is: the wall clock
+the filesystem records, read as though it were UTC, and the offset of its zone in seconds east of UTC where the producer
+knows it. FAT, which flash cartridges and SD cards use, records a local wall clock with no zone, so its reading comes
+alone unless the producer knows the zone. NTFS, ext4 and APFS record UTC, so their reading comes with the offset 0.
+
+#### Item
+
+`item` describes the physical thing the bytes were read off: one cartridge, one memory card, one console. A producer
+that read an emulator's files read no item, and leaves it out.
+
+| Key | Name            | Type  | Notes                                                                                                                                   |
+| --- | --------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | `ids`           | map   | The item's own entry in each catalog that holds it, keyed as the archive map's `ids` are.                                               |
+| 1   | `maker`         | text  | Who made it, as it says: `"Nintendo"`, `"Mad Catz"`.                                                                                    |
+| 2   | `model`         | text  | Its model or product code as printed on it: `"SCPH-1020"`, `"DMG-APAE-USA"`. Not [`serial`](#game-hints-map), which comes from the ROM. |
+| 3   | `serial_number` | text  | The number printed on this one unit, which no other unit shares.                                                                        |
+| 4   | `board`         | text  | Its circuit board's name and revision, as printed on the board.                                                                         |
+| 5   | `battery`       | text  | The battery the save memory depends on. A spec-owned [slug](/specifications/common-types/slug/); see below.                             |
+| 6   | `condition`     | text  | Free-form note on its physical state.                                                                                                   |
+| 7   | `images`        | array | The names of the [attachments](#attachments) that picture it, its box and papers included, in the order to show them.                   |
+
+| `battery`  | The save memory                                                                        |
+| ---------- | -------------------------------------------------------------------------------------- |
+| _(absent)_ | The producer does not know.                                                            |
+| `original` | Runs on the battery the item was made with.                                            |
+| `replaced` | Runs on a later battery. Whether the save outlived the change is `condition`'s to say. |
+| `none`     | Keeps its data without one: flash, EEPROM or FRAM.                                     |
+
+- Each name in `images` **MUST** be the name of an attachment in the same archive map.
+- That attachment's `content_type` **MUST** be an image type, one starting `image/`.
+- `images` **MUST NOT** name an attachment twice.
+
+An archive that catalogs the cartridge apart from its dump puts the cartridge's number in the item's `ids` and the
+dump's in the archive map's own.
+
+#### Credits
+
+`credits` maps a role to the people and organisations who took it, in the order to credit them.
+
+| Role      | Who                                                                        |
+| --------- | -------------------------------------------------------------------------- |
+| `player`  | Played the game that wrote the bytes, or took the state or the screenshot. |
+| `dumper`  | Read the bytes off the item.                                               |
+| `owner`   | Owned the item.                                                            |
+| `donor`   | Gave the item or the bytes to the archive.                                 |
+| `editor`  | Changed the bytes after the game wrote them.                               |
+| `curator` | Wrote the bundle's archive map.                                            |
+
+The roles are a spec-owned [slug](/specifications/common-types/slug/) list. A role a consumer does not recognise is a
+label it carries, as [Slug](/specifications/common-types/slug/#an-unfamiliar-slug) says. Each person or organisation is
+a map:
+
+| Key | Name   | Type | Req? | Notes                                                                                                                                      |
+| --- | ------ | ---- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0   | `name` | text | yes  | The name they are credited under, which may be a handle.                                                                                   |
+| 1   | `ids`  | map  | no   | Their entry in each authority file, keyed by its reverse-DNS name as the archive map's `ids` are: `org.wikidata`, `org.viaf`, `org.orcid`. |
+
+#### Rights
+
+`rights` says who holds rights in the bundle and what others may do with it. It travels with every copy, so a bundle
+found far from the archive that made it still says on what terms it was shared.
+
+| Key | Name               | Type             | Notes                                                                                                                                                                                      |
+| --- | ------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0   | `statement`        | text             | A URI naming a standard rights statement or a license, as its publisher spells it: `http://rightsstatements.org/vocab/InC-EDU/1.0/`, `https://creativecommons.org/publicdomain/zero/1.0/`. |
+| 1   | `holder`           | text             | Who holds the rights, as they are to be named.                                                                                                                                             |
+| 2   | `terms`            | text             | Free-form conditions the statement does not cover.                                                                                                                                         |
+| 3   | `restricted_until` | CBOR tag 1 (int) | When the bundle may first be made public, in whole epoch seconds.                                                                                                                          |
+
+`restricted_until` binds the bundle and everything it holds, at any depth. Each bundle inside a restricted one carries
+the restriction itself, so a save split out of a restricted card is still held back, and splitting it out stays a byte
+copy.
+
+- Every bundle a bundle with a `restricted_until` holds, at any depth, **MUST** carry a `restricted_until` of its own,
+  no earlier than that one.
+- A consumer that makes bundles public **MUST NOT** make one public before its `restricted_until`, or before that of any
+  bundle it holds at any depth.
+
+A bundle inside may be held back longer than the one holding it, and never less. Restricting a bundle that already holds
+others rewrites each of them, so each gets a new content hash, and so does every `bundle` part holding one.
+
+#### Relations
+
+`relations` maps a kind of relation to the bundles it names, each by its [content hash](#content-hash) under tag 18540,
+as a part's [`sha256`](#part-map) is.
+
+| Relation       | This bundle                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------- |
+| `derived-from` | Was made from that one: converted, repaired, edited, described again, or merged with another. |
+| `replaces`     | Is a better capture of what that one holds, and a consumer holding both prefers this one.     |
+| `same-as`      | Says what that one says, though their bytes differ.                                           |
+
+- Each list of content hashes **MUST** be in ascending order of the digest bytes, with no digest repeated.
+
+Each list names bundles rather than giving one file's hash values, so it holds several SHA-256 values and the
+[one value per algorithm](/specifications/common-types/hash-value/) rule for a file's hash values does not apply to it.
+
+A content hash names one version of a bundle exactly. A relation keeps pointing at the version it was written against
+when that bundle is later described again. The relations are a spec-owned slug list, and a consumer carries one it does
+not recognise.
+
+`same-as` is where an archive records what the [content hash](#what-a-content-hash-does-not-answer) cannot: that two
+bundles hold one save. Two dumps of one cartridge whose files padded the chip differently are the usual case.
+
+#### Attachments
+
+`attachments` lists the files an archive keeps beside the bundle: photos of the item, a scan of its box or manual, a
+dumper's notes, the file the bytes were read out of. Each names itself with a [path](#paths), and the list runs in its
+order.
+
+| Key | Name           | Type  | Req? | Notes                                                                                                                   |
+| --- | -------------- | ----- | ---- | ----------------------------------------------------------------------------------------------------------------------- |
+| 0   | `name`         | array | yes  | The attachment's name, as a [path](#paths): `["card-front.tiff"]`.                                                      |
+| 1   | `content_type` | text  | yes  | The attachment's media type: `image/tiff`, `application/pdf`, `text/plain`. `application/octet-stream` where none fits. |
+| -1  | `payload`      | bstr  | yes  | The attachment's bytes. Negative, so they sit after every other key, as a part's payload does.                          |
+
+An attachment is metadata, and a part is not. The parts are what the bundle is: the save, the state or the card, and
+whatever a consumer needs beside them to restore it, which an [`aux` part](#part-kinds) carries where nothing else names
+it. An attachment is what an archive keeps about those bytes, and a consumer restoring a save never reads one. Box art
+is an attachment, and the sidecar file an emulator needs to load a state is an `aux` part.
+
+An attachment has no `sha256` of its own. The bundle's [content hash](#content-hash) covers it, as it covers the rest of
+the archive map.
+
 ### Layout consequences
 
-The two-element shape pins `parts` to position [1], which encodes after the header [0]. That is the whole of the layout
-this format guarantees. Where a key sits inside a part is not part of that guarantee. `payload` at [-1](#part-map) does
-sort after every unsigned key, so a blob lands after its part's integer keys in practice, but nothing may depend on
-that.
+The array pins `parts` to position [1], which encodes after the header [0], and the archive to [2], after the parts.
+That is the whole of the layout this format guarantees. Where a key sits inside a part is not part of that guarantee.
+`payload` at [-1](#part-map) does sort after every unsigned key, so a blob lands after its part's integer keys in
+practice, but nothing may depend on that.
 
 - **Cheap identification**: the header occupies a small head region (typically <2 KiB), so a consumer that only needs to
   know what a bundle is reads the front and stops. Listing what a card or a
@@ -543,7 +821,11 @@ that.
   but none of their content changes, so a producer rewriting the header copies them through without re-encoding or
   re-hashing anything.
 - **Appending a part**: parts sort by ascending `id`, so a new one with a higher `id` goes last. An encoder updates the
-  array's count and appends, without touching a byte of any existing part.
+  array's count and appends, without touching a byte of any existing part. An archive after the parts shifts by the
+  part's size, and is copied rather than re-encoded.
+- **Cheap archive rewrites**: the archive follows the parts, so describing a bundle again rewrites what follows them and
+  moves no part's bytes. Leaving the archive off a bundle of three elements truncates the file and changes the array's
+  count from three to two.
 - **Payloads are contiguous and length-prefixed**: every payload is a definite-length byte string at a known offset. A
   decoder can mmap the file and hand out payload slices without copying, and never has to hold a blob in memory to parse
   the parts around it.

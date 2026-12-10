@@ -48,9 +48,12 @@ walk it without knowing this format.
   beside it. Authenticity comes from the channel a bundle arrived over, never from the bundle.
 - **Does it carry personal or identifying data?** It can. `source.fingerprint` is a stable identifier for one device or
   install, and exists so two bundles can be traced to the same producer. A part's `bound_to` names the console, account
-  or medium a bound payload belongs to. A payload may hold a player's name or a save's timestamps. A producer that does
-  not want a bundle to be linkable omits `fingerprint`. A consumer publishing bundles treats both keys and payload
-  contents as identifying.
+  or medium a bound payload belongs to. A payload may hold a player's name or a save's timestamps. An archive map may
+  credit people by name and give an item's serial number. A producer that does not want a bundle to be linkable omits
+  `fingerprint`. A consumer publishing bundles treats both keys and payload contents as identifying.
+- **Can a name in it reach outside where a consumer writes?** Not when the consumer follows the spec. A path is a list
+  of segments, none of them empty, `.` or `..`, and none holding `/` or `\`. A consumer writes what one names inside the
+  folder it chose, and renames or refuses a segment its filesystem cannot hold as one name, such as `CON` on Windows.
 - **What does acting on one risk?** Restoring writes to storage a console reads. This format validates no payload
   against any game's expectations, so a malformed save may crash or corrupt the software that loads it.
 

@@ -155,7 +155,7 @@ a DS save carries no key naming the chip. Its one `save` part holds every byte o
 
 A handful of cards carry NAND of 8 MiB or more instead, which a game reaches through commands of its own. This version
 does not cover them, and a producer carries a NAND card's save as an [`aux` part](/specifications/bundle/#part-kinds)
-named by `path`.
+named by its `filename`.
 
 The card's header names the game in four characters at `0x0C`, such as `AMCE`, and says nothing about its chip. Nothing
 a game asks the chip tells its size either, so an emulator looks the code up in a table of games, as melonDS, NooDS and
@@ -164,7 +164,7 @@ ways: from the game, or from a file that its tool keeps at the chip's own length
 
 - A producer that cannot tell the chip **MUST NOT** carry the bytes as a `save` part.
 
-It carries the file it read as an `aux` part named by `path` instead, as it does an
+It carries the file it read as an `aux` part named by its `filename` instead, as it does an
 [N64 cartridge's](/specifications/extensions/x.1sav.n64/) whose chip it cannot tell.
 
 A file is not always as long as its chip. melonDS, melonDS DS and NooDS write the chip as it is, and so do flash

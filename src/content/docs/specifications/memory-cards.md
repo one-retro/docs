@@ -153,8 +153,8 @@ producer that wants them keeps a `card-image` too. That is the whole of what spl
 
 Some consoles keep data of their own in the card's filesystem, as ordinary files and directories beside the saves. They
 belong to no game, so none is a save. Each entry is a [`system` part](/specifications/cards/#system-entries) instead: a
-directory's part first, with an empty payload, then a part per file in it, its `path` the directory's name and its own
-joined by `/`. A writer lays each one down where its `path` says, after the directory it sits in.
+directory's part first, with an empty payload, then a part per file in it, its `path` the directory's name and then its
+own. A writer lays each one down where its `path` says, after the directory it sits in.
 
 A producer classifies an entry by the tables below, never by a name failing to look like a game's. An entry this page
 does not list is a save, even one no game wrote, such as a homebrew loader's folder. Where nothing identifies it, it is
@@ -201,18 +201,19 @@ Two details of that naming are worth having, because they are what `path` and `s
 
 ## Spelling a name as `path`
 
-`path` is the name a card's directory holds for a save. On most formats that name is text already: a PS1 or PS2
-directory's name, a GameCube or VMU file's. Two formats hold something else, so this page spells it for them.
+`path` is the name a card's directory holds for a save, as the one segment of a [path](/specifications/bundle/#paths).
+On most formats that name is text already: a PS1 or PS2 directory's name, a GameCube or VMU file's. Two formats hold
+something else, so this page spells it for them.
 
 A Neo Geo game numbers its saves itself, with a sub-number from 0 to 15 beside its NGH number. The card holds both as
 numbers rather than text, so `path` spells them: the NGH number in four hex digits, a dash, then the sub-number in one
-hex digit. Metal Slug's first save is `0201-0`.
+hex digit. Metal Slug's first save is `["0201-0"]`.
 
 - A producer **MUST** spell a Neo Geo save's `path` that way, in lowercase.
 
 An N64 note has a 16-byte name and a 4-byte extension, both in the pak's own character set. `path` is the name decoded
 through the table below, up to its first NUL. Where the extension's first byte is not NUL, a `.` and the decoded
-extension follow, again up to its first NUL. A note named `GAME` with the extension `A` is `GAME.A`.
+extension follow, again up to its first NUL. A note named `GAME` with the extension `A` is `["GAME.A"]`.
 
 - A producer **MUST** spell an N64 note's `path` that way.
 - A producer **MUST** omit `path` from a note whose name or extension holds a byte the table leaves empty, or whose
@@ -259,15 +260,15 @@ Three saves on a 128 KiB card, two of them for the same game. The Final Fantasy 
 }
 
 [1] parts:
-  { 0: 0, 1: "bundle", 2: "memcard-1", 3: "BASCUS-94163FF7-S01", 4: 1, 5: h'…128 bytes…',
+  { 0: 0, 1: "bundle", 2: "memcard-1", 3: ["BASCUS-94163FF7-S01"], 4: 1, 5: h'…128 bytes…',
     9: 18540(h'…'), 11: { 3: "SCUS-94163", 4: "Final Fantasy VII" }, 12: "psx",
     -1: h'DA31534156…' }
 
-  { 0: 1, 1: "bundle", 2: "memcard-1", 3: "BASCUS-94163FF7-S03", 4: 2, 5: h'…128 bytes…',
+  { 0: 1, 1: "bundle", 2: "memcard-1", 3: ["BASCUS-94163FF7-S03"], 4: 2, 5: h'…128 bytes…',
     9: 18540(h'…'), 11: { 3: "SCUS-94163", 4: "Final Fantasy VII" }, 12: "psx",
     -1: h'DA31534156…' }
 
-  { 0: 2, 1: "bundle", 2: "memcard-1", 3: "BASLUS-00594", 4: 3, 5: h'…128 bytes…',
+  { 0: 2, 1: "bundle", 2: "memcard-1", 3: ["BASLUS-00594"], 4: 3, 5: h'…128 bytes…',
     9: 18540(h'…'), 11: { 3: "SLUS-00594", 4: "Metal Gear Solid" }, 12: "psx",
     -1: h'DA31534156…' }
 ```
@@ -330,7 +331,7 @@ not the length of a dump of it; see [Capacity and out-of-band bytes](#capacity-a
 }
 
 [1] parts:
-  { 0: 0, 1: "bundle", 2: "memcard-1", 3: "BASLUS-20312", 4: 3, 5: h'…512 bytes…',
+  { 0: 0, 1: "bundle", 2: "memcard-1", 3: ["BASLUS-20312"], 4: 3, 5: h'…512 bytes…',
     9: 18540(h'…'), 11: { 3: "SLUS-20312", 4: "Final Fantasy X" }, 12: "ps2",
     -1: h'DA31534156…' }
 ```
@@ -346,9 +347,9 @@ and inside that payload, the save itself:
 }
 
 [1] parts:
-  { 0: 0, 3: "icon.sys",     4: 2, 5: h'…512 bytes…', 9: 18540(h'…'), -1: h'…' }
-  { 0: 1, 3: "list.ico",     4: 3, 5: h'…512 bytes…', 9: 18540(h'…'), -1: h'…' }
-  { 0: 2, 3: "BASLUS-20312", 4: 4, 5: h'…512 bytes…', 9: 18540(h'…'), -1: h'…' }
+  { 0: 0, 3: ["icon.sys"],     4: 2, 5: h'…512 bytes…', 9: 18540(h'…'), -1: h'…' }
+  { 0: 1, 3: ["list.ico"],     4: 3, 5: h'…512 bytes…', 9: 18540(h'…'), -1: h'…' }
+  { 0: 2, 3: ["BASLUS-20312"], 4: 4, 5: h'…512 bytes…', 9: 18540(h'…'), -1: h'…' }
 ```
 
 The directory's own entry is on the outer part, which is what a writer needs to recreate the directory with the right
@@ -405,7 +406,7 @@ The pak's is a card, one nested save per note, laid out like any other card:
 }
 
 [1] parts:
-  { 0: 0, 1: "bundle", 2: "controller-pak-1", 3: "MARIOKART64", 4: 1, 5: h'…32 bytes…', 9: 18540(h'…'),
+  { 0: 0, 1: "bundle", 2: "controller-pak-1", 3: ["MARIOKART64"], 4: 1, 5: h'…32 bytes…', 9: 18540(h'…'),
     11: { 3: "NUS-NKTE", 4: "Mario Kart 64" }, 12: "n64", -1: h'DA31534156…' }
 ```
 

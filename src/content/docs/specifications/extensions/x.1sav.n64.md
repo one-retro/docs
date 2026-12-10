@@ -44,8 +44,8 @@ either EEPROM.
 
 - A producer that cannot tell the chip **MUST NOT** carry the bytes as a `cartridge` part.
 
-It carries the file it read as an [`aux` part](/specifications/bundle/#part-kinds) instead, named by `path`, so a
-consumer that can tell the chip still has the bytes.
+It carries the file it read as an [`aux` part](/specifications/bundle/#part-kinds) instead, named by its `filename`, so
+a consumer that can tell the chip still has the bytes.
 
 A consumer could not tell how long a save for any other chip is, so a chip a later version adds is a breaking change.
 The value's integer keys belong to this specification, as they do in the format's own maps. A decoder ignores and

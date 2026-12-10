@@ -4,11 +4,11 @@ description: A portable, self-describing CBOR container for retro console save f
 sidebar:
   label: Overview
   badge:
-    text: v0.12
+    text: v0.13
     variant: caution
 ---
 
-This is version 0.12 of this specification, and it is not yet stabilized. Expect breaking changes; until 1.0 they happen
+This is version 0.13 of this specification, and it is not yet stabilized. Expect breaking changes; until 1.0 they happen
 in place, under the same bundle tag.
 
 ## Changelog
@@ -18,6 +18,18 @@ moved. A version covers the format, the [common types](/specifications/common-ty
 [extension keys](/specifications/extensions/) these specifications own; a key belonging to a producer changes on that
 producer's schedule instead.
 
+- **0.13**, 2026-12-10. Breaking: a [path](/specifications/bundle/#paths) is a list of segments rather than text joined
+  by `/`, and no segment holds `/` or `\`. A consumer writes what a path names inside the folder it chose, and renames
+  or refuses a segment its filesystem cannot hold. A state's `firmware` is a list of files in order of path rather than
+  a map. Part key 16 is `filename`, on an `aux` part or a kind a producer minted, so a save part carrying it is
+  malformed. Box art and the file a bundle was read from are attachments in the archive map rather than `aux` parts, and
+  the `aux` part a producer carries when it cannot tell an N64 cartridge's or a DS card's chip names its file by
+  `filename` rather than `path`. A hash value's one-per-algorithm rule covers one file's values. New: the top-level
+  array takes an [archive map](/specifications/bundle/#2-archive-map) as its third element, for what an archive records
+  about a bundle: when and off what its bytes were read, who took part, whether anything altered them, its rights, and
+  the files kept beside it. Its `restricted_until` binds everything the bundle holds, and each bundle inside repeats it.
+  A later version may add elements after it, which a decoder round-trips, and no bundle's array ends in `null`. See
+  [Archives](/specifications/archives/).
 - **0.12**, 2026-12-05. New: part key 15, [`aspect`](/specifications/screenshots/#how-it-shows), gives the ratio a
   screenshot shows at, as width over height in lowest terms. Absent means unknown. A consumer stretches the image to it,
   and where it is absent may guess one or show each pixel square. Extensions: `x.1sav.icon` carries the same ratio for
@@ -104,8 +116,9 @@ belongs with it. Every emulator invented its own convention:
 - Multi-part media like N64 controller paks or PS1 memory cards each got their own layout.
 
 This document specifies one portable container file, extension `.1saves`, holding typed binary parts plus whatever
-identifying context and interpretation a producer has. Everything but the shape and the parts is optional: a save that
-says nothing but its bytes is a valid bundle. It is for moving saves around, not for an emulator to read in place.
+identifying context, interpretation and archival description a producer has. Everything but the shape and the parts is
+optional: a save that says nothing but its bytes is a valid bundle. It is for moving saves around, not for an emulator
+to read in place.
 
 The encoding is CBOR ([RFC 8949](https://datatracker.ietf.org/doc/html/rfc8949)), which keeps bytes as bytes and has a
 defined [deterministic form](https://datatracker.ietf.org/doc/html/rfc8949#name-deterministically-encoded-c).
@@ -129,8 +142,8 @@ defined [deterministic form](https://datatracker.ietf.org/doc/html/rfc8949#name-
   - From 1.0, the major version lives in the tag number. A breaking format then uses a different tag, so an old decoder
     rejects a new-major file on its own, with no separate version field to check. Before 1.0 the tag stays, and the
     [changelog](#changelog) is the record of each break.
-  - Additive changes happen _inside_ the bundle, as new optional integer keys in the header or part maps; see
-    [Additive integer keys](#additive-integer-keys).
+  - Additive changes happen _inside_ the bundle, as new optional integer keys in the header or part maps, or as new
+    optional elements at the end of the top-level array; see [Additive integer keys](#additive-integer-keys).
   - The only other tags the format defines are tag 1 on an epoch field and the
     [hash value](/specifications/common-types/hash-value/) tags: on a part's `sha256`, in `rom_hashes`, and in
     `taken_with`'s `firmware`. What sits under an [extension key](#extensions) may carry any tag.
@@ -140,10 +153,12 @@ defined [deterministic form](https://datatracker.ietf.org/doc/html/rfc8949#name-
   duplicate keys. A generic deterministic-CBOR validator accepts a conforming bundle as-is, with no exceptions to
   unteach it.
 
-  Three further rules sit on top, and a generic validator will not check them. Text is in NFC. Parts are sorted by
-  strictly ascending `id`. Every list of [hash values](/specifications/common-types/hash-value/) follows that page's
-  ordering rule. What deterministic encoding does not settle at all is a data model that can say one thing two ways; see
-  [One encoding per bundle](#one-encoding-per-bundle).
+  Five further rules sit on top, and a generic validator will not check them. Text is in NFC. Parts are sorted by
+  strictly ascending `id`. Every list of one file's [hash values](/specifications/common-types/hash-value/) follows that
+  page's ordering rule. A list of entries keyed by [path](/specifications/bundle/#paths) is in ascending order of path,
+  with no path repeated. An [archive map](/specifications/bundle/#2-archive-map)'s `subjects`, and each list in its
+  `relations`, are in ascending order with nothing repeated. What deterministic encoding does not settle at all is a
+  data model that can say one thing two ways; see [One encoding per bundle](#one-encoding-per-bundle).
 
   Deterministic encoding covers every byte of a bundle, extension values included. The further rules and the next
   section stop at an extension key: what sits under one is its owner's to spell.
@@ -160,10 +175,12 @@ already give them. A writer [regenerates](/specifications/memory-cards/#what-a-w
 mirror and checksum rather than reading them back, and `capacity` counts the data area rather than the length of a dump.
 None of those is a space optimisation. Each is a field that could disagree with the bytes, removed so that it cannot.
 
-A producer that wants the original file kept anyway attaches it as a part, where it gets a digest like any other
-payload. A whole card goes in a [`card-image`](/specifications/bundle/#part-kinds). A container this format has no name
-for goes in an [`aux` part](/specifications/bundle/#part-kinds) with a `content_type`. That is archival, riding
-alongside, and a consumer that rebuilds from the parts never has to consult it.
+A producer that wants the original file kept anyway keeps it beside the parts. A whole card goes in a
+[`card-image`](/specifications/bundle/#part-kinds) part. Any other file goes in the
+[archive map](/specifications/bundle/#2-archive-map) as an [attachment](/specifications/bundle/#attachments), with its
+filename and `content_type`. That is archival, riding alongside, and a consumer that rebuilds from the parts never has
+to consult it. A producer that keeps only a record of the file names it, its length and its hash values in the archive
+map's [`files`](/specifications/bundle/#files).
 
 Where bytes are carried verbatim, it is because nothing has decoded them and so nobody can say which of them are read.
 [`dirent`](/specifications/bundle/#part-map) and [`system_area`](/specifications/bundle/#card-map) are that case, not
@@ -215,8 +232,9 @@ Whatever it kept would be a bundle its producer never wrote, still under that pr
 
 What a decoder does not recognise is not malformed. An integer key from a later version is round-tripped, as the
 sections below say, and so is a [slug](/specifications/common-types/slug/) a later version adds to a list this spec
-owns: a shape, a card `format`, a `binding`. A [kind](/specifications/bundle/#part-kinds) the decoder does not know is
-read as `aux`. Three things look like a later version's and are malformed instead: a
+owns: a shape, a card `format`, a `binding`. So is an element a later version adds to the
+[top-level array](/specifications/bundle/#top-level-cbor-document). A [kind](/specifications/bundle/#part-kinds) the
+decoder does not know is read as `aux`. Three things look like a later version's and are malformed instead: a
 [retired key](#additive-integer-keys), a hash value under a tag its [page](/specifications/common-types/hash-value/)
 does not list, and a chip [`x.1sav.n64`](/specifications/extensions/x.1sav.n64/) does not list.
 
@@ -232,9 +250,11 @@ Integer keys belong to this specification, in every map it defines. Text keys be
 So a decoder that meets an integer key it does not recognize **MUST** ignore it and round-trip it unchanged. There is
 only one thing an unfamiliar integer key can be: a field a later version assigned after this decoder shipped.
 
-A later version assigns the next free key in whatever map needs it. Before 1.0, a change that cannot be expressed that
-way happens in place and the changelog says so. From 1.0 it takes a new bundle tag and a new major version, which old
-decoders reject on the tag alone.
+A later version assigns the next free key in whatever map needs it. Where a later version needs a whole new section of
+the bundle, it adds an element at the end of the top-level array instead. Every element after the parts is optional, and
+a decoder that meets one past those it knows **MUST** round-trip it unchanged, as it does an unfamiliar key. Before 1.0,
+a change that cannot be expressed either way happens in place and the changelog says so. From 1.0 it takes a new bundle
+tag and a new major version, which old decoders reject on the tag alone.
 
 A retired key is never free again, and the rule above does not cover it:
 
@@ -282,7 +302,7 @@ operation that depends on knowing: walking the parts, restoring a save, rebuildi
 is not the same as rejecting it, and only the second loses the bytes.
 
 The schema is the narrower of the two on purpose. It pins the six shapes this version defines, and every other list this
-spec owns, so validating against it says "this is a conforming 0.12 bundle" rather than "some decoder can read this".
+spec owns, so validating against it says "this is a conforming 0.13 bundle" rather than "some decoder can read this".
 [Additive integer keys](#additive-integer-keys) describes the same asymmetry.
 
 A bundle names its shape and a decoder reads it; what the parts then mean is that shape's document, and

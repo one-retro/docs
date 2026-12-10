@@ -59,7 +59,7 @@ address the directory entry points to.
 - **A PS2 save's icon.** `icon.sys` and the `.ico` files it names are already parts inside the save's bundle, each with
   its own `path`, `slot` and `dirent`, and a `.ico` is a 3D model rather than a picture.
 - **Screenshots.** A [screenshot](/specifications/screenshots/) bundle of their own.
-- **Box art.** An [`aux` part](/specifications/bundle/#part-kinds) with a `content_type`.
+- **Box art.** An [attachment](/specifications/bundle/#attachments) in the archive map.
 - **The icon's native format, palette or animation flags.** The format's own key, such as
   [`x.1sav.dirent.gc-mc`](/specifications/extensions/x.1sav.dirent.gc-mc/).
 
