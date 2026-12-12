@@ -5,6 +5,7 @@ import starlight from "@astrojs/starlight";
 import starlightLinksValidator from "starlight-links-validator";
 import starlightThemeRapide from "starlight-theme-rapide";
 import codeImport from "remark-code-import";
+import { unified } from "@astrojs/markdown-remark";
 
 // Shiki ships no CDDL grammar, so highlighting the schema page needs this one.
 const cddlGrammar = JSON.parse(readFileSync(new URL("./src/grammars/cddl.tmLanguage.json", import.meta.url), "utf8"));
@@ -17,8 +18,9 @@ export default defineConfig({
   markdown: {
     // Lets fenced blocks pull their body from a file via ```lang file=./path,
     // so the CDDL schema lives in one validatable .cddl file and is inlined
-    // into its rendered page at build time.
-    remarkPlugins: [codeImport],
+    // into its rendered page at build time. A remark plugin runs on the
+    // unified processor, which Astro 7 no longer uses by default.
+    processor: unified({ remarkPlugins: [codeImport] }),
   },
   integrations: [
     starlight({
