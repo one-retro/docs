@@ -105,6 +105,8 @@ no resolution order, because the hints answer different questions rather than th
 - `serial` identifies one release, which many dumps share.
 - `crc32`, `rom_filename` and `title` narrow the field without settling it.
 - `system` tells apart two releases that share a title.
+- `medium` describes the cartridge, card, disc or board, and its version or region can tell apart two releases that
+  share a serial.
 
 A producer that wants the answer pinned rather than inferred emits `game_id`, which is what it is for. All keys are
 optional.
@@ -117,6 +119,7 @@ optional.
 | 3   | `serial`       | text              | Per-system serial code from the ROM header: GBA `AGB-XXXX-USA`, DS `NTR-XXXX`, PS1 disc serial (`SLUS-00404`). Only a real serial belongs here.          |
 | 4   | `title`        | text              | Best-known game title as a free string. Also where a title that is not a serial goes, such as the Game Boy header's title bytes.                         |
 | 5   | `system`       | text              | A [slug](/specifications/common-types/slug/) naming the system whose release these hints identify. Not the header's `system`; see below.                 |
+| 6   | `medium`       | map               | What the game's cartridge, card, disc or board is, read from its header or its hardware. See [`medium`](#medium).                                        |
 
 `game_id` is itself a map from resolver name to this game's id in that catalog
 (`{"com.1retro": 1234, "com.mobygames": 5501}`). The resolver name is the catalog's domain in
@@ -144,17 +147,30 @@ No-Intro catalogs that form. MAME's image of the same disk is laid out another w
 - A producer **MUST** hash a 64DD disk in the form of its retail dump.
 
 Some files put a header of their own in front of a ROM: an iNES or FDS header, a Lynx or Atari 7800 header, a copier's
-512 bytes on a SNES ROM. The header describes the file rather than the cartridge, and No-Intro catalogs the ROM without
-it.
+512 bytes on a SNES ROM. The header is the file's rather than the cartridge's, and No-Intro catalogs the ROM without it.
+What it says about the cartridge, such as an iNES header's mapper, goes in [`medium`](#medium).
 
 - A producer **MUST** hash a ROM without any header a file format or a copier put in front of it.
 
 `game` also takes [extension keys](/specifications/universal-saves-format/#extensions), flat beside its integer keys as
-on the header and a part. That is where a clue goes that none of the six names, such as the revision byte a ROM header
-carries beside its serial, which tells apart two releases that share one. A consumer matching against a catalog skips an
-extension key it does not recognise, as it skips an unknown resolver in `game_id`, and round-trips it unchanged. A key
-here describes the game and says nothing about this save, so two saves of one game still carry the same `game`. A clock
-reading, or what a parser found in the payload, stays on the header or the part.
+on the header and a part. That is where a clue goes that none of the seven names, such as the name a DAT file gives a
+dump. A consumer matching against a catalog skips an extension key it does not recognise, as it skips an unknown
+resolver in `game_id`, and round-trips it unchanged. A key here describes the game and says nothing about this save, so
+two saves of one game still carry the same `game`. A clock reading, or what a parser found in the payload, stays on the
+header or the part.
+
+##### `medium`
+
+`medium` describes the cartridge, card, disc or board the game shipped on: what its header says, parsed into values, and
+what its hardware is. An NES cartridge's mapper and memory, a Game Boy cartridge's MBC and clock and a Saturn disc's
+product number and areas all go here. Key 0 names the kind of medium, and the [Media](/specifications/media/) page for
+that kind defines the rest. Keys 1 and 2 mean the same in every kind: `save`, the memory the medium keeps a save in, and
+`clock`, its real-time clock.
+
+Only a producer with the ROM, the disc or the hardware in hand can write `medium`. A producer that has only a save
+leaves it out. Like the rest of `game`, it describes the release, never one copy of it. So a disk's write count or a
+card's chip ID stays out. The format's schema checks `kind`, `save` and `clock`, and each kind's own schema checks the
+rest.
 
 #### `source` (map)
 

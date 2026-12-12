@@ -124,6 +124,9 @@ Most normative rules name one of these, and which one is the whole meaning of th
 - **Extension key.** A [reverse-DNS](/specifications/common-types/reverse-dns-name/) text key on a header, a part, a
   `game` map or a state's `taken_with`, carrying what the core format does not define. See
   [Extensions](/specifications/universal-saves-format/#extensions).
+- **Medium.** The cartridge, card, disc or board a game shipped on, as made rather than one copy of it. A `game` map's
+  [`medium`](/specifications/media/) describes it, and its `kind` names the page that defines its keys. Not a part's
+  `kind`, which says what a payload is.
 - **The `x` tree.** [Names](/specifications/common-types/reverse-dns-name/#the-x-tree) for values that belong to no
   single producer, which these specifications define.
 - **Reserved name.** A [Vendor Names](/registries/vendors/) entry that belongs to nobody, which is what lets these

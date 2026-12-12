@@ -19,17 +19,17 @@ that key's own schema and its payload's length, which this schema leaves to it.
 
 This schema describes v0.13 exactly. An integer key it does not list fails validation, and so does a value it does not
 list in a vocabulary the spec owns: a shape, a part `kind`, a card `format`, a `binding`, a `device_kind`, an `origin`,
-or an archive map's `alteration`, `battery`, credit role or relation. So does a fourth element in the top-level array,
-and a `null` in place of the archive. A shipped decoder is deliberately looser. It round-trips each of those, since the
-only thing one can be is a later version's; see
+an archive map's `alteration`, `battery`, credit role or relation, or a medium's memory `type`. So does a fourth element
+in the top-level array, and a `null` in place of the archive. A shipped decoder is deliberately looser. It round-trips
+each of those, since the only thing one can be is a later version's; see
 [Rejecting a malformed bundle](/specifications/universal-saves-format/#rejecting-a-malformed-bundle). A schema for one
 version cannot state a rule about the next one, so that difference is expected rather than a gap.
 
 The names a producer may mint, `kind`, `app`, `core` and `platform`, are checked as a slug or a reverse-DNS name. The
-system slug and `role` are checked as a slug alone, since their registries grow by a PR. One grammar covers every slug,
-stated as a shape and a length separately. A validator therefore rejects an uppercase role, a name written with an
-underscore or a doubled dash, one over 64 bytes, and a reverse-DNS name where only a slug goes. What it cannot check is
-which arm a value was _meant_ to be in.
+system slug, `role`, a medium's `kind` and its `clock` are checked as a slug alone, since their lists grow by a PR. One
+grammar covers every slug, stated as a shape and a length separately. A validator therefore rejects an uppercase role, a
+name written with an underscore or a doubled dash, one over 64 bytes, and a reverse-DNS name where only a slug goes.
+What it cannot check is which arm a value was _meant_ to be in.
 
 What each shape holds at its own level is checked. Each shape pairs its header with the parts it may hold, so a
 validator rejects a save or a state holding a `bundle` part, a device or a collection holding anything else, a card
@@ -81,7 +81,9 @@ These rules are left to prose, since a schema cannot see them:
 - Part keys 7 and 8 making a part malformed even to a decoder, which ignores any other integer key it does not know.
 
 The rules on a page that defines an extension key other than `x.1sav.n64` bind a producer and no decoder, so none of
-them is listed here.
+them is listed here. Nor are those on a [kind of medium](/specifications/media/)'s page. This schema checks a medium's
+`kind`, `save` and `clock`. Its keys from 8 up are `any` here, as what sits under an extension key is. The kind's own
+schema checks them.
 
 Everything about the encoding itself is checkable, since the bundle follows RFC 8949 section 4.2 with no exceptions of
 its own.

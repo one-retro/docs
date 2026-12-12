@@ -76,6 +76,7 @@ export default defineConfig({
                 { slug: "specifications/memory-cards" },
                 { slug: "specifications/archives" },
                 { label: "Extensions", items: [{ autogenerate: { directory: "specifications/extensions" } }] },
+                { label: "Media", items: [{ autogenerate: { directory: "specifications/media" } }] },
               ],
             },
             { label: "Common Types", items: [{ autogenerate: { directory: "specifications/common-types" } }] },

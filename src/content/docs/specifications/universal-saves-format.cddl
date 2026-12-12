@@ -174,8 +174,41 @@ game-map = {
   ? 3 => filled-text,        ; serial
   ? 4 => filled-text,        ; title
   ? 5 => system-slug, ; system
+  ? 6 => medium,      ; medium
   * reverse-dns => any,   ; extension keys, flat as in the header
 }
+
+; The cartridge, card, disc or board the game shipped on, as made, never one copy of
+; it or a file holding it. Key 0 names its kind, and the kind's own page and
+; schema define its keys from 8 up, which this schema leaves to them. Keys 1 and
+; 2 mean the same in every kind, so they are checked here; 3 to 7 are kept for
+; others that will.
+medium = {
+  0 => medium-kind,      ; kind  - which page defines the keys from 8 up
+  ? 1 => [* memory],     ; save  - what the medium keeps a save in; [] for nothing
+  ? 2 => clock-chip,     ; clock - the medium's own real-time clock
+  * (uint .ge 8) => any, ; the kind's keys
+  * reverse-dns => any,  ; extension keys
+}
+
+; One chip a save is kept in. Its size is the chip's capacity in bytes, and a
+; 4-bit memory, such as an MBC2's, counts each 4-bit cell as one.
+memory = {
+  0 => memory-type,      ; type
+  1 => uint .ge 1,       ; size  - in bytes
+  ? 2 => filled-text,    ; part  - the chip's part number, "24C02" or "MX29L010"
+  ? 3 => 4 / 8 / 16,     ; width - in bits, where the chip has a choice of them
+  ? 4 => filled-text,    ; name  - what a save part's path calls the chip, "eeprom"
+}
+
+; "sram" is static RAM a battery keeps; RAM with none keeps no save.
+memory-type = "sram" / "fram" / "eeprom" / "flash" / "nand"
+
+; A kind is listed on the Media page and grows by a PR, like a registry slug.
+; A clock is named as the x.1sav.rtc family names its chip key, "mbc3" for
+; x.1sav.rtc.mbc3, or by a slug of its own where there is no chip key.
+medium-kind = slug
+clock-chip = slug
 
 ; reverse-DNS resolver name ("com.1retro", "org.hasheous", ...) => this game's
 ; id in that catalog, an integer or a string per catalog. The name is minted the

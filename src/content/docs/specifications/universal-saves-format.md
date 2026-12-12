@@ -29,7 +29,8 @@ producer's schedule instead.
   about a bundle: when and off what its bytes were read, who took part, whether anything altered them, its rights, and
   the files kept beside it. Its `restricted_until` binds everything the bundle holds, and each bundle inside repeats it.
   A later version may add elements after it, which a decoder round-trips, and no bundle's array ends in `null`. See
-  [Archives](/specifications/archives/).
+  [Archives](/specifications/archives/). The `game` map takes a [`medium`](/specifications/media/), what the game's
+  cartridge, card, disc or board is, read from its header or its hardware. Each kind of medium has a page and a schema.
 - **0.12**, 2026-12-05. New: part key 15, [`aspect`](/specifications/screenshots/#how-it-shows), gives the ratio a
   screenshot shows at, as width over height in lowest terms. Absent means unknown. A consumer stretches the image to it,
   and where it is absent may guess one or show each pixel square. Extensions: `x.1sav.icon` carries the same ratio for
@@ -240,7 +241,9 @@ does not list, and a chip [`x.1sav.n64`](/specifications/extensions/x.1sav.n64/)
 
 Every extension value is round-tripped too, whatever it holds and wherever it sits. A page that defines a key states
 rules for the producer that carries it. Apart from `x.1sav.n64`, which says how long a payload is, a bundle that breaks
-one of those rules is not malformed, and the format never looks inside a value.
+one of those rules is not malformed, and the format never looks inside a value. A [medium](/specifications/media/)'s
+keys from 8 up are held the same way. The page for its kind binds the producer, and a bundle that breaks it is not
+malformed.
 
 ### Additive integer keys
 

@@ -34,11 +34,12 @@ something else, as `casio-pv-1000` and `watara-supervision` do. Some older slugs
 were registered before that and keep their spelling.
 
 Arcade is the exception that rule cannot absorb, and `mame` is the slug for it. An arcade board's identity is its
-romset, and nothing above that level is worth naming. A CPS2 board, a System 16 and an MVS cabinet share no medium, no
+romset, and nothing above that level is worth naming. A CPS2 board, a System 16 and an MVS cabinet share no hardware, no
 save layout and no consumer that would treat them alike. So a slug per board family would carry information nobody
 matches on. The slug says the bytes came off an arcade machine catalogued by MAME, and which machine lives in
-[`game_id`](/specifications/bundle/#game-hints-map) under `org.mamedev`. `neogeo` stays separate from it because a
-cabinet and an AES take the same memory card, which is a medium a consumer really does treat alike.
+[`game_id`](/specifications/bundle/#game-hints-map) under `org.mamedev`, and a
+[`mame` medium](/specifications/media/mame/) can describe its board. `neogeo` stays separate from it because a cabinet
+and an AES take the same memory card, which a consumer really does treat alike.
 
 The list is **non-normative** and first-come; to add a system, open a PR with a row in alphabetical order.
 

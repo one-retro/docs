@@ -225,6 +225,10 @@ const EMERALD = map({ 1: ROM_HASHES, 3: "AGB-BPEE-USA", 4: "Pokemon Emerald" });
 const TAKEN_AT = new Tag(1, 1793000000);
 const PNG = pattern(1024, 59);
 const MGBA = map({ 4: "mgba" });
+const MESEN = map({ 4: "mesen" });
+
+// A save whose header's `game` carries nothing but `medium`.
+const gameMedium = (medium) => bundle(map({ 0: "save", 2: map({ 6: medium }) }), [part()]);
 
 const statePart = (options = {}) => part({ kind: "state", payload: pattern(4096, 61), ...options });
 const screenshot = (id, payload = PNG, type = "image/png", aspect) =>
@@ -784,13 +788,74 @@ export const valid = {
     ],
   ),
 
-  // `game` takes extension keys too, for a clue none of its integer keys names.
-  // A cartridge reader that read only the ROM header has a serial and a title
-  // and no hash, and the header's revision byte beside them is what tells two
-  // releases sharing that serial apart. A consumer that does not recognise the
-  // key skips it when matching and hands it back unchanged.
+  // `game` takes extension keys too, for a clue none of its integer keys names,
+  // such as the name a DAT file gives the dump. A consumer that does not
+  // recognise the key skips it when matching and hands it back unchanged.
   "game-extension-keys": bundle(
-    map({ 0: "save", 1: "gba", 2: map({ 3: "AGB-AXVE-USA", 4: "Pokemon Ruby", "x.example.revision": 1 }) }),
+    map({
+      0: "save",
+      1: "gba",
+      2: map({ 3: "AGB-AXVE-USA", 4: "Pokemon Ruby", "x.example.dat-name": "Pokemon - Ruby Version (USA)" }),
+    }),
+    [part()],
+  ),
+
+  // What the cartridge is, read from its header by a producer that had the ROM.
+  // The North American Pokemon Crystal: an MBC3 with a clock, and 32 KiB of RAM
+  // a battery keeps. The `gb` kind's page defines the keys from 8 up.
+  "game-medium": bundle(
+    map({
+      0: "save",
+      1: "gbc",
+      2: map({
+        3: "CGB-BYTE-USA",
+        4: "Pokemon Crystal",
+        5: "gbc",
+        6: map({ 0: "gb", 1: [map({ 0: "sram", 1: 32768 })], 2: "mbc3", 8: "PM_CRYSTAL", 13: "only", 15: "mbc3" }),
+      }),
+    }),
+    [part({ payload: pattern(32768, 23) })],
+  ),
+
+  // Every key a `save` entry has: an MBC7's EEPROM, a 93LC56 organised as 128
+  // 16-bit words.
+  "game-medium-memory-in-full": bundle(
+    map({
+      0: "save",
+      1: "gbc",
+      2: map({
+        4: "Kirby Tilt 'n' Tumble",
+        6: map({ 0: "gb", 1: [map({ 0: "eeprom", 1: 256, 2: "93LC56", 3: 16 })] }),
+      }),
+    }),
+    [part({ payload: pattern(256, 29) })],
+  ),
+
+  // An empty `save` says the cartridge keeps none, which an absent one does not.
+  // Super Mario Bros. on NROM has nothing to keep, so this bundle is a state.
+  // An arcade board's save is a part for each chip, and the medium names each
+  // chip as the part's path does.
+  "game-medium-memory-named": bundle(
+    map({
+      0: "save",
+      1: "mame",
+      2: map({
+        0: map({ "org.mamedev": "sfa" }),
+        6: map({ 0: "mame", 1: [map({ 0: "eeprom", 1: 128, 2: "93C46", 3: 16, 4: "eeprom" })] }),
+      }),
+    }),
+    [part({ path: ["eeprom"], payload: pattern(128, 61) })],
+  ),
+  "game-medium-saves-nothing": bundle(
+    map({ 0: "state", 1: "nes", 2: map({ 4: "Super Mario Bros.", 6: map({ 0: "nes", 1: [], 8: 0 }) }), 3: MESEN }),
+    [statePart()],
+  ),
+
+  // A kind the Media page does not list. The format checks only that it is a
+  // slug, so a consumer that does not know it keeps the map and may still read
+  // `save` and `clock`.
+  "game-medium-kind-unlisted": bundle(
+    map({ 0: "save", 2: map({ 6: map({ 0: "example-cartridge", 1: [map({ 0: "fram", 1: 8192 })], 8: "anything" }) }) }),
     [part()],
   ),
 
@@ -1199,6 +1264,23 @@ export const invalid = {
     part(),
   ]),
   "game-system-as-integer": bundle(map({ 0: "save", 2: map({ 5: 1 }) }), [part()]),
+
+  // A medium names its kind, which is a slug, and is a map at all.
+  "game-medium-without-a-kind": gameMedium(map({ 1: [map({ 0: "sram", 1: 8192 })] })),
+  "game-medium-kind-not-a-slug": gameMedium(map({ 0: "NES" })),
+  "game-medium-as-text": bundle(map({ 0: "save", 2: map({ 6: "cartridge" }) }), [part()]),
+
+  // `save` is a list of chips, each a type and a size in bytes.
+  "game-medium-save-as-a-map": gameMedium(map({ 0: "nes", 1: map({ 0: "sram", 1: 8192 }) })),
+  "game-medium-memory-without-a-size": gameMedium(map({ 0: "nes", 1: [map({ 0: "sram" })] })),
+  "game-medium-memory-of-nothing": gameMedium(map({ 0: "nes", 1: [map({ 0: "sram", 1: 0 })] })),
+  "game-medium-memory-size-as-a-code": gameMedium(map({ 0: "gb", 1: [map({ 0: "sram", 1: "03" })] })),
+  "game-medium-memory-width-of-twelve": gameMedium(map({ 0: "gb", 1: [map({ 0: "eeprom", 1: 256, 3: 12 })] })),
+  "game-medium-memory-part-empty": gameMedium(map({ 0: "gb", 1: [map({ 0: "eeprom", 1: 256, 2: "" })] })),
+
+  // A clock is named as the x.1sav.rtc family names its chip key.
+  "game-medium-clock-not-a-slug": gameMedium(map({ 0: "gb", 2: "MBC3" })),
+  "game-medium-clock-as-a-reading": gameMedium(map({ 0: "gb", 2: new Tag(1, 1712345678) })),
   "card-format-with-underscore": bundle(map({ 0: "card", 1: "psx", 4: map({ 0: "ps1_mc", 1: 131072 }) }), [
     smallCardEntry,
   ]),
@@ -2085,4 +2167,11 @@ export const roundTrip = {
     "later",
   ]),
   "top-level-element-after-no-archive": new Tag(BUNDLE_TAG, [map({ 0: "save", 1: "gb" }), [part()], null, "later"]),
+
+  // A medium's keys 3 to 7 are kept for ones every kind will share, so a later
+  // version is all that can assign one. The same goes for a new memory type, and
+  // a new key on a `save` entry.
+  "game-medium-key-kept-for-every-kind": gameMedium(map({ 0: "nes", 3: "later" })),
+  "game-medium-memory-type-unknown": gameMedium(map({ 0: "nes", 1: [map({ 0: "mram", 1: 8192 })] })),
+  "game-medium-memory-unknown-key": gameMedium(map({ 0: "nes", 1: [map({ 0: "sram", 1: 8192, 5: "later" })] })),
 };

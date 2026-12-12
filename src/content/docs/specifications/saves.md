@@ -67,7 +67,8 @@ Three cases need it.
   `cartridge` beside its extdata on `sd`. [`role`](/registries/roles/) tells them apart.
 - **Several files.** A PS2 save is a directory and a 3DS extdata save is a folder. An arcade board is the same case in
   different clothes: its save is battery-backed NVRAM and an EEPROM and sometimes a timekeeper chip, one part each.
-  [`path`](/specifications/bundle/#part-map) tells those apart, carrying the name the dumping tool uses for the chip.
+  [`path`](/specifications/bundle/#part-map) tells those apart, carrying the name the dumping tool uses for the chip. A
+  [`mame` medium](/specifications/media/mame/#the-save) lists the chips under the same names.
 - **Anything else binary.** An [`aux` part](/specifications/bundle/#part-kinds) with a `content_type`.
 
 A save's parts are never [`bundle` parts](/specifications/bundle/#nested-bundles). A save on a memory card is never a
@@ -166,6 +167,9 @@ ways: from the game, or from a file that its tool keeps at the chip's own length
 
 It carries the file it read as an `aux` part named by its `filename` instead, as it does an
 [N64 cartridge's](/specifications/extensions/x.1sav.n64/) whose chip it cannot tell.
+
+A producer that can tell the chip **MAY** also name it in the `game` map's [`medium`](/specifications/media/nds/), whose
+`save` describes the card rather than the payload.
 
 A file is not always as long as its chip. melonDS, melonDS DS and NooDS write the chip as it is, and so do flash
 cartridges and card readers. DeSmuME pads the chip out to the size it worked out, then appends 122 bytes of its own; it

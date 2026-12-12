@@ -47,6 +47,10 @@ either EEPROM.
 It carries the file it read as an [`aux` part](/specifications/bundle/#part-kinds) instead, named by its `filename`, so
 a consumer that can tell the chip still has the bytes.
 
+The `game` map's [`medium`](/specifications/media/n64/) can name the cartridge's chip too, as an `n64` kind's `save`.
+That describes the cartridge, and this key describes the payload. Where the two disagree, this key says how to read the
+part it is on.
+
 A consumer could not tell how long a save for any other chip is, so a chip a later version adds is a breaking change.
 The value's integer keys belong to this specification, as they do in the format's own maps. A decoder ignores and
 round-trips one this version does not list, as
