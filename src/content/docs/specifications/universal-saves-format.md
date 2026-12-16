@@ -37,6 +37,13 @@ producer's schedule instead.
   - New: a state takes [`excerpt`](/specifications/states/#rom-excerpts) parts. They hold the few bytes of its ROM that
     its core read and did not keep, such as an HDMA table, up to 16384 bytes in all. Part keys 17 to 19 are an excerpt's
     `offset`, `address` and `requested`.
+  - New: a [3DS save](/specifications/saves/#a-3ds-save) names `3ds` or `new-3ds`, and takes one of three forms: the
+    files its save archives hold, a game card's save memory as a reader dumps it, or the encrypted files a console keeps
+    on its SD card. The files form's parts carry no role and no binding, and each one's path begins with the segment
+    `savedata` or `extdata`. The card's is never bound either, and the SD card's files are bound to their console. A
+    save holds the first form or the others, never both. Extensions:
+    [`x.1sav.3ds`](/specifications/extensions/x.1sav.3ds/) carries what a console needs to rebuild a save's archives.
+    Roles: a 3DS game card's save memory is `cartridge`, and what a 3DS keeps on its SD card is `sd`.
 - **0.12**, 2026-12-05. New: part key 15, [`aspect`](/specifications/screenshots/#how-it-shows), gives the ratio a
   screenshot shows at, as width over height in lowest terms. Absent means unknown. A consumer stretches the image to it,
   and where it is absent may guess one or show each pixel square. Extensions: `x.1sav.icon` carries the same ratio for

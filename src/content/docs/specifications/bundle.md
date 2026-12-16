@@ -547,7 +547,8 @@ data as the core loads it, in the order [`taken_with`](#taken_with-map) records.
 
 Every console from roughly the Wii onward encrypts or signs its saves against the hardware that wrote them, binding the
 bytes to it. A Wii `data.bin` is bound by the console's per-unit key. 3DS savedata and extdata on the SD card are
-encrypted under a key derived from `movable.sed`, which is console-unique. PS3 and Vita saves are signed per console and
+encrypted under a key derived from `movable.sed`, which is console-unique. A 3DS game card's save is encrypted too, but
+under keys every 3DS shares, so it plays in any console and is not bound. PS3 and Vita saves are signed per console and
 often per account.
 
 A save can also be bound to the thing carrying it rather than to any console. An amiibo is a few hundred bytes on an NFC

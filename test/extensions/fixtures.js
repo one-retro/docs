@@ -340,6 +340,44 @@ export const extensions = {
     },
   },
 
+  // What a console needs to rebuild a 3DS save's archives. Pokémon X keeps a
+  // 1 MiB save archive with no extdata, and checks a secure value.
+  "x.1sav.3ds": {
+    schema: `${DIR}/x.1sav.3ds.cddl`,
+    valid: {
+      savedata: map({ 0: map({ 0: 0xe5000, 1: 0, 2: 1, 3: false }), 2: 0x0123456789abcd }),
+      "with-extdata": map({
+        0: map({ 1: 10, 2: 10, 3: true }),
+        1: map({ 0: 0x200000, 1: 10, 2: 10, 4: [["user"], ["dlc", "pack1"]] }),
+      }),
+      // A save manager that read only the secure value carries only that.
+      "secure-value-only": map({ 2: 1 }),
+      // A backup that keeps only the files has no format, and still has its
+      // empty directories.
+      "empty-directories-only": map({ 1: map({ 4: [["HONEY000"]] }) }),
+    },
+    invalid: {
+      // An empty map says nothing, so it is absent instead.
+      empty: map({}),
+      // The most files and directories are what a console cannot guess, so a
+      // format without them is no format.
+      "archive-without-its-limits": map({ 0: map({ 0: 0x80000 }) }),
+      "archive-with-files-and-no-directories": map({ 0: map({ 2: 1 }) }),
+      "empty-archive": map({ 0: map({}) }),
+      // A path is a list of segments, never text joined by "/".
+      "empty-directory-as-text": map({ 0: map({ 1: 1, 2: 1, 4: ["dlc/pack1"] }) }),
+      "empty-directory-with-a-slash-in-a-segment": map({ 0: map({ 1: 1, 2: 1, 4: [["dlc/pack1"]] }) }),
+      "empty-directory-with-a-dot-segment": map({ 0: map({ 1: 1, 2: 1, 4: [[".", "user"]] }) }),
+      "empty-directory-with-no-segment": map({ 0: map({ 1: 1, 2: 1, 4: [[]] }) }),
+      // The extdata ID is the game's, so it is the 3ds medium's, not a key here.
+      "extdata-id": map({ 3: 0x55d }),
+      // Extdata keeps no second copy of its files.
+      "duplicate-data-on-extdata": map({ 1: map({ 1: 10, 2: 10, 3: false }) }),
+      "secure-value-as-bytes": map({ 2: pattern(8) }),
+      "not-a-map": 1,
+    },
+  },
+
   // Which chip an N64 cartridge saves to. The one key a decoder checks, since
   // the chip fixes how long the payload beside it is.
   "x.1sav.n64": {

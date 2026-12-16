@@ -1,0 +1,48 @@
+; ============================================================================
+; x.1sav.3ds - what a console needs to rebuild a 3DS save's archives
+;
+; An extension key for the Universal Saves Format, defined by these
+; specifications under a name reserved in the Vendor Names registry because
+; the values are the console's, not any save manager's or emulator's.
+;
+; The root here is the value carried under the key, not a bundle. A bundle
+; validates against the format's own schema whatever this holds, since an
+; extension value is `any` there; this file is what makes the shape checkable.
+; ============================================================================
+
+x3ds = x3ds-map .and non-empty  ; an empty map is absent instead
+
+x3ds-map = {
+  ? 0 => archive,        ; savedata     - the game's save archive
+  ? 1 => extdata,        ; extdata      - its extdata
+  ? 2 => uint .size 8,   ; secure_value - the value the console keeps outside the archive
+}
+
+; The format a console fixed when it created an archive, and the directories
+; in it that hold nothing, which no part can carry. A producer that read no
+; format, as a backup that keeps only the files has none, still carries the
+; empty directories.
+archive = {
+  ? 0 => uint .size 4,   ; size           - in bytes
+    1 => uint .size 4,   ; directories    - the most it holds
+    2 => uint .size 4,   ; files          - the most it holds
+  ? 3 => bool,           ; duplicate_data - a second copy of each file
+  ? 4 => empty,          ; empty          - directories holding nothing, by path inside the archive
+} / { 4 => empty }
+
+empty = [+ path]
+
+; ---- As the format's own schema defines them -------------------------------
+path = [+ segment]
+segment = (tstr .regexp "([^/\\\\.][^/\\\\]*|[.][^/\\\\.][^/\\\\]*|[.][.][^/\\\\]+)")
+          .and (tstr .size (1..255))
+
+; Extdata keeps no second copy of its files, so it has no `duplicate_data`.
+extdata = {
+  ? 0 => uint .size 4,   ; size        - the quota it was given, in bytes
+    1 => uint .size 4,   ; directories - the most it holds
+    2 => uint .size 4,   ; files       - the most it holds
+  ? 4 => empty,          ; empty       - directories holding nothing
+} / { 4 => empty }
+
+non-empty = { + any => any }

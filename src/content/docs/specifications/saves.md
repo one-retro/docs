@@ -11,14 +11,14 @@ saves needs only this document. Cards and collections are other shapes, with doc
 
 `shape` is `"save"`. Everything else identifies what the bytes are.
 
-| Key | Name          | Req? | Notes                                                                                                                                                            |
-| --- | ------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0   | `shape`       | yes  | `"save"`.                                                                                                                                                        |
-| 1   | `system`      | no   | What will load these bytes. See the [System Registry](/registries/systems/). Required on an N64 cartridge's save, a 64DD disk's and a DS game card's; see below. |
-| 2   | `game`        | no   | Identification hints. Absent means unidentified, which is a valid save.                                                                                          |
-| 3   | `source`      | no   | What produced it.                                                                                                                                                |
-| 5   | `description` | no   | Free-form note.                                                                                                                                                  |
-| 6   | `bundled_at`  | no   | When the bundle was assembled, not when the player saved.                                                                                                        |
+| Key | Name          | Req? | Notes                                                                                                                                                                          |
+| --- | ------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0   | `shape`       | yes  | `"save"`.                                                                                                                                                                      |
+| 1   | `system`      | no   | What will load these bytes. See the [System Registry](/registries/systems/). Required on an N64 cartridge's save, a 64DD disk's, a DS game card's and a 3DS game's; see below. |
+| 2   | `game`        | no   | Identification hints. Absent means unidentified, which is a valid save.                                                                                                        |
+| 3   | `source`      | no   | What produced it.                                                                                                                                                              |
+| 5   | `description` | no   | Free-form note.                                                                                                                                                                |
+| 6   | `bundled_at`  | no   | When the bundle was assembled, not when the player saved.                                                                                                                      |
 
 `card` is forbidden. A save that came off a card is still a save; the card it came off is a
 [card bundle](/specifications/cards/) that holds it.
@@ -63,12 +63,13 @@ canonical CBOR meets it without doing anything special.
 
 Three cases need it.
 
-- **Several sockets.** One game's save spans two places on the same system. That covers a 3DS game card's savedata in
+- **Several sockets.** One game's save spans two places on the same system. That covers a 3DS game card's save chip in
   `cartridge` beside its extdata on `sd`. [`role`](/registries/roles/) tells them apart.
-- **Several files.** A PS2 save is a directory and a 3DS extdata save is a folder. An arcade board is the same case in
-  different clothes: its save is battery-backed NVRAM and an EEPROM and sometimes a timekeeper chip, one part each.
-  [`path`](/specifications/bundle/#part-map) tells those apart, carrying the name the dumping tool uses for the chip. A
-  [`mame` medium](/specifications/media/mame/#the-save) lists the chips under the same names.
+- **Several files.** A PS2 save is a directory, and a [3DS save](#a-3ds-save) is the files of one or two archives. An
+  arcade board is the same case in different clothes: its save is battery-backed NVRAM and an EEPROM and sometimes a
+  timekeeper chip, one part each. [`path`](/specifications/bundle/#part-map) tells those apart, carrying the name the
+  dumping tool uses for the chip. A [`mame` medium](/specifications/media/mame/#the-save) lists the chips under the same
+  names.
 - **Anything else binary.** An [`aux` part](/specifications/bundle/#part-kinds) with a `content_type`.
 
 A save's parts are never [`bundle` parts](/specifications/bundle/#nested-bundles). A save on a memory card is never a
@@ -190,6 +191,120 @@ A DS keeps its clock in the console, and no DS card carries one, so a DS save ca
 console clock's registers to a `.rtc` file beside the save, but it sets them from the host's clock every frame, so the
 file holds nothing a game needs.
 
+## A 3DS save
+
+A 3DS game keeps its save in a **save archive**: a small file system holding files and directories, which the game reads
+and writes through the console. A game card keeps its archive in the card's own save memory: a flash chip on a `card1`
+card, a writable area of the ROM chip on a `card2` one, as its [`3ds` medium](/specifications/media/3ds/#the-save) says.
+A downloaded game keeps its archive on the SD card. Either may also keep **extdata**, a second archive, which is always
+on the SD card. Some games keep their progress there, and some keep downloaded content. A card with no save memory of
+its own, such as Fantasy Life's, keeps its whole save in extdata.
+
+The console encrypts every archive. A game card's is encrypted under keys every 3DS shares, so the card plays in any
+console. An archive on the SD card is encrypted under a key derived from `movable.sed`, which is unique to each console,
+so it opens only on the console that wrote it. Nothing that reads a save without the console's help can see inside it.
+
+So one save reaches a producer in one of three forms:
+
+| Form     | What a part holds                                           | Kept by                                   | Bound          |
+| -------- | ----------------------------------------------------------- | ----------------------------------------- | -------------- |
+| Files    | One file of an archive, as the game reads it                | Checkpoint, JKSM, Citra, Azahar, Panda3DS | no             |
+| Card     | The game card's save memory, as a cartridge reader reads it | Cartridge readers, GodMode9               | no             |
+| SD files | One encrypted file, as the console keeps it on its SD card  | A computer reading a console's SD card    | to its console |
+
+The files form is the only one a consumer can read, or restore to a console other than the one that wrote it. A save
+manager running on a 3DS, and every emulator, keep a save that way. A console that runs no homebrew gives up its saves
+only in the other two forms: its SD card holds encrypted files, and a cartridge reader dumps a card's save memory.
+Neither can be turned into the files form without keys no consumer holds, and the files form cannot be turned back into
+either.
+
+- A producer **MUST** name `3ds` as the `system` of a 3DS game's save, or `new-3ds` for a game only a New 3DS runs.
+- A save whose `game` carries a [`3ds` medium](/specifications/media/3ds/) **MUST** name `3ds` or `new-3ds` as its
+  `system`.
+
+A decoder cannot tell a 3DS game's save from its bytes, so it cannot check the first rule on its own. A `3ds` medium
+says the game is a 3DS one, and the format checks a medium's `kind`, so the second rule is the first made checkable.
+
+A game only a New 3DS runs is the one whose [`medium`](/specifications/media/3ds/#new-3ds) says `exclusive`. A DS or DSi
+game played on a 3DS is an `nds` or a `dsi` save, as its own system's.
+
+A `save` part's `role` says which form it is in: none for the files form, `cartridge` for the card form, and `sd` for
+the SD files form.
+
+- A save **MUST NOT** hold a part in the files form beside a part in either other form.
+
+A save in the files form is a whole save on its own, and so is one in the other forms. Holding both would give a
+consumer two copies of one save to restore, and nothing saying which is current. A card's save memory and the SD files
+of its extdata may sit together, since a console that runs no homebrew gives up a card game's save no other way.
+
+### The files form
+
+Each file of an archive is a `save` part of its own, its payload the file's bytes as the game reads them. Its
+[`path`](/specifications/bundle/#paths) names the archive in its first segment, then the file's path inside it:
+
+- `savedata`, for a file of the game's save archive, such as `["savedata", "main"]`.
+- `extdata`, for a file of its extdata, such as `["extdata", "user", "progress.bin"]`.
+
+Checkpoint and JKSM keep a backup as the archive's files under a directory of their own, one per backup, and the path
+inside that directory is the file's. JKSM keeps a game's save archive under `JKSV/Saves/<game>/<date>/` and its extdata
+under `JKSV/ExtData/<game>/<date>/`. Citra and Azahar keep a game's save archive under
+`sdmc/Nintendo 3DS/<id0>/<id1>/title/00040000/<title>/data/00000001/`, and its extdata under
+`sdmc/Nintendo 3DS/<id0>/<id1>/extdata/00000000/<extdata ID>/`. In each case, the segments a producer carries after the
+first are the ones below that directory.
+
+- A producer **MUST** make `savedata` or `extdata` the first segment of the `path` of a part in the files form.
+- A part in the files form **MUST** carry a `path` of at least two segments.
+- A producer **MUST** carry each file's bytes as the game reads them, decrypted.
+- A part in the files form **MUST NOT** carry a `role`.
+- A part in the files form **MUST NOT** carry `binding`.
+
+The same files restore to a game card or to a downloaded copy of one release, since both share a title ID. Which socket
+they came out of says nothing about where they can go, so the part names none. Emulators keep the save archive of a card
+game and of a download in one place, and cannot tell which a game was.
+
+A save archive has a format a console fixes when it creates the archive: its size, how many files and directories it
+holds at most, and whether it keeps a second copy of each file. A console rebuilding a save needs it, and Citra and
+Azahar keep it beside the archive, in a `.metadata` file. Some games also check a **secure value**, which the console
+keeps in its own storage rather than in the archive, and refuse a save restored without it. A file system holds empty
+directories too, which no part can carry. [`x.1sav.3ds`](/specifications/extensions/x.1sav.3ds/) carries all three.
+
+### The card form
+
+The payload is every byte of the game card's save memory, in address order, as a cartridge reader reads it. It is still
+encrypted, and still holds the archive's own structure. The part carries the role `cartridge` and no `path`. Its length
+is the memory's size, which a `card1` card's medium gives in its `save` list.
+
+- A producer **MUST** give a part in the card form the role `cartridge`.
+- A part in the card form **MUST NOT** carry a `path`.
+- A producer **MUST NOT** set `binding` on a part in the card form.
+
+The keys are every console's, so the bytes play in any 3DS that holds the card.
+
+### The SD files form
+
+A console keeps each archive on its SD card as encrypted files under `Nintendo 3DS/<id0>/<id1>/`. `<id0>` is a name
+derived from the console's `movable.sed`, and `<id1>` one derived from the SD card. A downloaded game's save archive is
+one file, `title/00040000/<title>/data/00000001.sav`. Its extdata is a directory of files under
+`extdata/00000000/<extdata ID>/`. Each file is a `save` part of its own, with the role `sd`, and its `path` is the
+file's path from the SD card's root, such as
+`["Nintendo 3DS", "<id0>", "<id1>", "title", "00040000", "<title>", "data", "00000001.sav"]`.
+
+- A producer **MUST** give a part in the SD files form the role `sd`.
+- A producer **MUST** set the `path` of a part in the SD files form to the file's path from the SD card's root, whose
+  first segment is `Nintendo 3DS`.
+- A producer **MUST** set `binding` to `device` on a part in the SD files form.
+
+Its first segment is `Nintendo 3DS`, which no part in the files form's is, and it is where a writer puts the file back.
+`bound_to` takes the console's `<id0>` as `device`: the 16 bytes its 32 hexadecimal digits spell, in the order they
+spell them. That is not the order of the hash the console derives it from. The console takes the first 16 bytes of a
+SHA-256 hash of part of `movable.sed`, and writes them as four 32-bit words, each read little-endian. Taking the bytes
+from the name means a producer needs only the path, never the console's key.
+
+- A `device` in the `bound_to` of a part in the SD files form **MUST** be 16 bytes long.
+
+This version covers a game's own archives only. A console's system saves, and extdata shared by many games, are no one
+game's, and a producer carries them as [`aux` parts](/specifications/bundle/#part-kinds) named by `filename`.
+
 ## Extension keys
 
 These attach to the header, because they describe the save and travel with it:
@@ -197,6 +312,7 @@ These attach to the header, because they describe the save and travel with it:
 - [`x.1sav.label`](/specifications/extensions/x.1sav.label/), what a console calls the save.
 - [`x.1sav.icon`](/specifications/extensions/x.1sav.icon/), the picture it shows for it.
 - [`x.1sav.rtc`](/specifications/extensions/x.1sav.rtc/), a clock reading, where the save carries one.
+- [`x.1sav.3ds`](/specifications/extensions/x.1sav.3ds/), what a console needs to rebuild a 3DS save's archives.
 
 These attach to a part, because they describe those bytes:
 

@@ -330,6 +330,29 @@ const contentHashes = (...bundles) =>
 const archived = (archive, parts = [part()]) => bundle(map({ 0: "save", 1: "gb" }), parts, archive);
 const CAPTURED_AT = new Tag(1, 1794913200);
 
+// A 3DS save's file as the console keeps it on its SD card: encrypted, named
+// from the card's root, and bound to the console whose ID0 its path holds.
+const ID0 = "00112233445566778899aabbccddeeff";
+function threeDsSdPart({ id = 0, path, binding = "device", device = Buffer.from(ID0, "hex") } = {}) {
+  return part({
+    id,
+    role: "sd",
+    path: path ?? [
+      "Nintendo 3DS",
+      ID0,
+      "ffeeddccbbaa99887766554433221100",
+      "title",
+      "00040000",
+      "00055d00",
+      "data",
+      "00000001.sav",
+    ],
+    payload: pattern(4096, 99),
+    binding,
+    extra: binding === "device" ? new Map([[14, map({ 0: device })]]) : undefined,
+  });
+}
+
 export const valid = {
   // An empty header and one bare save. The floor of what a bundle is.
   minimal: bundle(map({ 0: "save" }), [part()]),
@@ -601,6 +624,80 @@ export const valid = {
   "nds-card-unknown-chip": bundle(map({ 0: "save", 1: "nds" }), [
     part({ kind: "aux", payload: pattern(8314, 91), extra: new Map([[16, ["Game.srm"]]]) }),
   ]),
+
+  // A downloaded game's save, read off a console's SD card: its one encrypted
+  // file, which opens only on the console whose ID0 it names.
+  "3ds-sd-files": bundle(map({ 0: "save", 1: "3ds" }), [threeDsSdPart()]),
+
+  // A card game's save memory alone, as a cartridge reader dumps it.
+  "3ds-card": bundle(map({ 0: "save", 1: "3ds" }), [part({ role: "cartridge", payload: pattern(131072, 97) })]),
+
+  // A game only a New 3DS runs names `new-3ds`, and its save takes the same
+  // forms.
+  "new-3ds-files": bundle(map({ 0: "save", 1: "new-3ds" }), [
+    part({ path: ["savedata", "main"], payload: pattern(4096, 93) }),
+  ]),
+
+  // A console's system save belongs to no game's archive, so it rides beside
+  // one as an `aux` part named by `filename`, and the files form's rules do
+  // not reach it.
+  "3ds-files-with-a-system-save": bundle(map({ 0: "save", 1: "3ds" }), [
+    part({ id: 0, path: ["savedata", "main"], payload: pattern(4096, 93) }),
+    part({
+      id: 1,
+      kind: "aux",
+      payload: pattern(512, 95),
+      extra: new Map([[16, ["sysdata", "00010026", "00000000"]]]),
+    }),
+  ]),
+
+  // A 3DS save in the files form: each file of each archive a part, named by
+  // the archive in its first segment and its path inside it after, with no
+  // role and no binding. The archives' formats ride on the header, and the
+  // title ID in the game's medium.
+  "3ds-files": bundle(
+    map({
+      0: "save",
+      1: "3ds",
+      2: map({ 3: "CTR-P-EKJA", 6: map({ 0: "3ds", 8: "CTR-P-EKJA", 9: 0x0004000000055d00 }) }),
+      "x.1sav.3ds": map({
+        0: map({ 0: 0xe5000, 1: 0, 2: 1, 3: false }),
+        1: map({ 1: 10, 2: 10, 4: [["dlc"]] }),
+        2: 0x0123456789abcd,
+      }),
+    }),
+    [
+      part({ id: 0, path: ["savedata", "main"], payload: pattern(4096, 93) }),
+      part({ id: 1, path: ["extdata", "user", "progress.bin"], payload: pattern(512, 95) }),
+    ],
+  ),
+
+  // What a console that runs no homebrew gives up for a card game: the card's
+  // save memory, which plays in any 3DS, beside the encrypted extdata its SD
+  // card holds, which opens only on the console whose ID0 it names.
+  "3ds-card-and-sd-files": bundle(
+    map({ 0: "save", 1: "3ds", 2: map({ 6: map({ 0: "3ds", 9: 0x0004000000055d00, 16: "card1" }) }) }),
+    [
+      part({ id: 0, role: "cartridge", payload: pattern(524288, 97) }),
+      part({
+        id: 1,
+        role: "sd",
+        path: [
+          "Nintendo 3DS",
+          "00112233445566778899aabbccddeeff",
+          "ffeeddccbbaa99887766554433221100",
+          "extdata",
+          "00000000",
+          "0000055d",
+          "00000000",
+          "00000001",
+        ],
+        payload: pattern(4096, 99),
+        binding: "device",
+        extra: new Map([[14, map({ 0: Buffer.from("00112233445566778899aabbccddeeff", "hex") })]]),
+      }),
+    ],
+  ),
 
   // Saturn keeps a save's directory entry at the head of the save's own first
   // block rather than in a directory region, which changes where a reader finds
@@ -2171,6 +2268,60 @@ export const malformedStructure = {
   // 32 KiB long. A save of part of the area cannot be told from a disk of
   // another type.
   "n64dd-disk-wrong-size": bundle(map({ 0: "save", 1: "n64dd" }), [part({ payload: pattern(32768, 89) })]),
+
+  // A 3DS save holds its files, or what a console gives up without homebrew,
+  // never both: a consumer would hold two copies of one save and nothing
+  // saying which is current.
+  "3ds-files-beside-card": bundle(map({ 0: "save", 1: "3ds" }), [
+    part({ id: 0, path: ["savedata", "main"], payload: pattern(4096, 93) }),
+    part({ id: 1, role: "cartridge", payload: pattern(131072, 97) }),
+  ]),
+  "3ds-files-beside-sd-files": bundle(map({ 0: "save", 1: "3ds" }), [
+    part({ id: 0, path: ["savedata", "main"], payload: pattern(4096, 93) }),
+    threeDsSdPart({ id: 1 }),
+  ]),
+
+  // A game whose medium is a 3DS card or title is a 3DS game, so its save names
+  // `3ds` or `new-3ds`: not another system, and not none.
+  "3ds-medium-on-a-gba-save": bundle(map({ 0: "save", 1: "gba", 2: map({ 6: map({ 0: "3ds" }) }) }), [
+    part({ payload: pattern(32768, 93) }),
+  ]),
+  "3ds-medium-with-no-system": bundle(map({ 0: "save", 2: map({ 6: map({ 0: "3ds" }) }) }), [
+    part({ path: ["savedata", "main"], payload: pattern(4096, 93) }),
+  ]),
+
+  // A file in the files form names its archive first and its own path after:
+  // not a path that names no archive, nor one that names an archive alone.
+  "3ds-files-path-outside-an-archive": bundle(map({ 0: "save", 1: "3ds" }), [
+    part({ path: ["main"], payload: pattern(4096, 93) }),
+  ]),
+  "3ds-files-path-naming-only-the-archive": bundle(map({ 0: "save", 1: "3ds" }), [
+    part({ path: ["savedata"], payload: pattern(4096, 93) }),
+  ]),
+  // The files form is decrypted, so nothing binds it.
+  "3ds-files-bound": bundle(map({ 0: "save", 1: "3ds" }), [
+    part({ path: ["savedata", "main"], payload: pattern(4096, 93), binding: "device" }),
+  ]),
+
+  // A card's save memory is the whole of the cartridge socket, and plays in any
+  // 3DS, so it takes no path and no binding.
+  "3ds-card-with-a-path": bundle(map({ 0: "save", 1: "3ds" }), [
+    part({ role: "cartridge", path: ["savedata"], payload: pattern(131072, 97) }),
+  ]),
+  "3ds-card-bound": bundle(map({ 0: "save", 1: "3ds" }), [
+    part({ role: "cartridge", payload: pattern(131072, 97), binding: "medium" }),
+  ]),
+
+  // A file off a console's SD card is bound to that console, by the 16 bytes of
+  // its ID0, and named from the card's root.
+  "3ds-sd-files-unbound": bundle(map({ 0: "save", 1: "3ds" }), [threeDsSdPart({ binding: null })]),
+  "3ds-sd-files-bound-to-an-account": bundle(map({ 0: "save", 1: "3ds" }), [threeDsSdPart({ binding: "account" })]),
+  "3ds-sd-files-path-not-from-the-root": bundle(map({ 0: "save", 1: "3ds" }), [
+    threeDsSdPart({ path: ["title", "00040000", "00055d00", "data", "00000001.sav"] }),
+  ]),
+  "3ds-sd-files-device-not-16-bytes": bundle(map({ 0: "save", 1: "3ds" }), [
+    threeDsSdPart({ device: Buffer.from("0011223344556677", "hex") }),
+  ]),
 
   // A DS card's save is as long as one of its chips. 8314 bytes is an 8 KiB EEPROM with DeSmuME's
   // footer still on, which no card holds.

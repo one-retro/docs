@@ -50,14 +50,14 @@ for:
 
 ## Nintendo
 
-| Role              | System       | Socket                                                                                                                                               |
-| ----------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `disk-`           | `fds`        | Disk sides carried as parts of their own, in the order the game numbers them: `disk-1` and `disk-2`. A disk carried whole as one part takes no role. |
-| `controller-pak-` | `n64`        | Controller Pak slots, one per controller port.                                                                                                       |
-| `transfer-pak-`   | `n64`        | The Game Boy cartridge in a Transfer Pak, one per controller port. Its save is a `gb` one.                                                           |
-| `64dd`            | `n64`        | The disk in a 64DD drive. Its save is an `n64dd` one.                                                                                                |
-| `memcard-`        | `gc`         | GameCube memory card Slot A and Slot B.                                                                                                              |
-| `sd`              | `wii`, `3ds` | The SD card. A 3DS title's extdata is there too, told apart from its savedata by `path`.                                                             |
+| Role              | System       | Socket                                                                                                                                                                       |
+| ----------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disk-`           | `fds`        | Disk sides carried as parts of their own, in the order the game numbers them: `disk-1` and `disk-2`. A disk carried whole as one part takes no role.                         |
+| `controller-pak-` | `n64`        | Controller Pak slots, one per controller port.                                                                                                                               |
+| `transfer-pak-`   | `n64`        | The Game Boy cartridge in a Transfer Pak, one per controller port. Its save is a `gb` one.                                                                                   |
+| `64dd`            | `n64`        | The disk in a 64DD drive. Its save is an `n64dd` one.                                                                                                                        |
+| `memcard-`        | `gc`         | GameCube memory card Slot A and Slot B.                                                                                                                                      |
+| `sd`              | `wii`, `3ds` | The SD card. On a 3DS, only an encrypted file as the console keeps it, named by its `path`; a [3DS save](/specifications/saves/#a-3ds-save) in the files form takes no role. |
 
 ## Sega
 
