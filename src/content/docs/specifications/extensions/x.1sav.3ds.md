@@ -34,10 +34,15 @@ Each archive's map holds the format the console created it with, and the directo
 | 3   | `duplicate_data` | Whether the archive keeps a second copy of each file. Save archives only. |
 | 4   | `empty`          | The directories in the archive holding no file or directory, by path.     |
 
-Citra and Azahar keep the first four in the `.metadata` file beside each archive, as four little-endian numbers of 32
-bits: size, directories, files, and `duplicate_data` as 0 or 1. A save manager on a 3DS asks the console for them.
-`directories` and `files` are the format: a console cannot create the archive without them. A producer that has no
-format, as one reading a backup that keeps only the files does, carries `empty` alone.
+Citra and Azahar keep the first four in a file of their own. For a save archive it is `00000001.metadata`, beside the
+archive's folder. For extdata it is `metadata`, inside the archive's folder and beside its `user` and `boss` folders.
+That file is the emulator's rather than the game's, so a producer reads it as the format and makes no part of it. Either
+file is 16 bytes. Size, directories and files are little-endian numbers of 32 bits, and `duplicate_data` is the byte
+after them, as 0 or 1. The last three bytes are padding, which neither emulator clears. In extdata's file the emulators
+can leave the `duplicate_data` byte unset. They write a size of `0xFFFFFFFF` for extdata created with no quota, and a
+producer leaves `size` out for it. A save manager on a 3DS asks the console for all four. `directories` and `files` are
+the format: a console cannot create the archive without them. A producer that has no format, as one reading a backup
+that keeps only the files does, carries `empty` alone.
 
 `empty` takes each directory's [path](/specifications/bundle/#paths) inside its archive, with no `savedata` or `extdata`
 segment in front of it. A directory holding a file is already named by that file's part, so only an empty one needs

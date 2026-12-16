@@ -263,10 +263,11 @@ they came out of says nothing about where they can go, so the part names none. E
 game and of a download in one place, and cannot tell which a game was.
 
 A save archive has a format a console fixes when it creates the archive: its size, how many files and directories it
-holds at most, and whether it keeps a second copy of each file. A console rebuilding a save needs it, and Citra and
-Azahar keep it beside the archive, in a `.metadata` file. Some games also check a **secure value**, which the console
-keeps in its own storage rather than in the archive, and refuse a save restored without it. A file system holds empty
-directories too, which no part can carry. [`x.1sav.3ds`](/specifications/extensions/x.1sav.3ds/) carries all three.
+holds at most, and whether it keeps a second copy of each file. A console rebuilding a save needs it. Citra and Azahar
+keep it in a file of their own, beside a save archive's folder and inside an extdata archive's. Some games also check a
+**secure value**, which the console keeps in its own storage rather than in the archive, and refuse a save restored
+without it. A file system holds empty directories too, which no part can carry.
+[`x.1sav.3ds`](/specifications/extensions/x.1sav.3ds/) carries all three.
 
 ### The card form
 
