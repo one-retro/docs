@@ -18,19 +18,25 @@ moved. A version covers the format, the [common types](/specifications/common-ty
 [extension keys](/specifications/extensions/) these specifications own; a key belonging to a producer changes on that
 producer's schedule instead.
 
-- **0.13**, 2026-12-10. Breaking: a [path](/specifications/bundle/#paths) is a list of segments rather than text joined
-  by `/`, and no segment holds `/` or `\`. A consumer writes what a path names inside the folder it chose, and renames
-  or refuses a segment its filesystem cannot hold. A state's `firmware` is a list of files in order of path rather than
-  a map. Part key 16 is `filename`, on an `aux` part or a kind a producer minted, so a save part carrying it is
-  malformed. Box art and the file a bundle was read from are attachments in the archive map rather than `aux` parts, and
-  the `aux` part a producer carries when it cannot tell an N64 cartridge's or a DS card's chip names its file by
-  `filename` rather than `path`. A hash value's one-per-algorithm rule covers one file's values. New: the top-level
-  array takes an [archive map](/specifications/bundle/#2-archive-map) as its third element, for what an archive records
-  about a bundle: when and off what its bytes were read, who took part, whether anything altered them, its rights, and
-  the files kept beside it. Its `restricted_until` binds everything the bundle holds, and each bundle inside repeats it.
-  A later version may add elements after it, which a decoder round-trips, and no bundle's array ends in `null`. See
-  [Archives](/specifications/archives/). The `game` map takes a [`medium`](/specifications/media/), what the game's
-  cartridge, card, disc or board is, read from its header or its hardware. Each kind of medium has a page and a schema.
+- **0.13**, 2026-12-15.
+  - Breaking: a [path](/specifications/bundle/#paths) is a list of segments rather than text joined by `/`, and no
+    segment holds `/` or `\`. A consumer writes what a path names inside the folder it chose, and renames or refuses a
+    segment its filesystem cannot hold.
+  - Breaking: a state's `firmware` is a list of files in order of path rather than a map. Part key 16 is `filename`, on
+    an `aux` part or a kind a producer minted, so a save part carrying it is malformed. Box art and the file a bundle
+    was read from are attachments in the archive map rather than `aux` parts. The `aux` part a producer carries when it
+    cannot tell an N64 cartridge's or a DS card's chip names its file by `filename` rather than `path`. A hash value's
+    one-per-algorithm rule covers one file's values.
+  - New: the top-level array takes an [archive map](/specifications/bundle/#2-archive-map) as its third element, for
+    what an archive records about a bundle. That is when and off what its bytes were read, who took part, whether
+    anything altered them, its rights, and the files kept beside it. Its `restricted_until` binds everything the bundle
+    holds, and each bundle inside repeats it. A later version may add elements after it, which a decoder round-trips,
+    and no bundle's array ends in `null`. See [Archives](/specifications/archives/).
+  - New: the `game` map takes a [`medium`](/specifications/media/), what the game's cartridge, card, disc or board is,
+    read from its header or its hardware. Each kind of medium has a page and a schema.
+  - New: a state takes [`excerpt`](/specifications/states/#rom-excerpts) parts. They hold the few bytes of its ROM that
+    its core read and did not keep, such as an HDMA table, up to 16384 bytes in all. Part keys 17 to 19 are an excerpt's
+    `offset`, `address` and `requested`.
 - **0.12**, 2026-12-05. New: part key 15, [`aspect`](/specifications/screenshots/#how-it-shows), gives the ratio a
   screenshot shows at, as width over height in lowest terms. Absent means unknown. A consumer stretches the image to it,
   and where it is absent may guess one or show each pixel square. Extensions: `x.1sav.icon` carries the same ratio for

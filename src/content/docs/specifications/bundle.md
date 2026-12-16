@@ -319,6 +319,7 @@ A part's `kind` (key 1) says what its bytes are. It is absent on the common case
 | _(absent)_   | `save`: an in-game save. The vast majority of parts are save data, so the common case carries no kind at all.                                                                                                                                                                       |
 | `state`      | A save state's own data, as the core that took it loads it. Only in a [state](/specifications/states/), which holds exactly one; it names no `content_type`, since the data has no media type.                                                                                      |
 | `screenshot` | An image of the game's screen. Only in a [state](/specifications/states/), which holds at most one, or as the one part of a [screenshot](/specifications/screenshots/). `content_type` is required and is `image/png` or `image/jpeg`.                                              |
+| `excerpt`    | A few bytes of the ROM a [state](/specifications/states/#rom-excerpts) was taken against, which the core read and did not keep. Only in a state. It names no `content_type`, since the bytes have no media type.                                                                    |
 | `card-image` | A complete memory-card image, kept whole instead of split into its saves (PS1 and PS2 memcards, N64 controller pak, GameCube memory card, Dreamcast VMU). Handled like a save; `content_type` optional, since these rarely have a registered type.                                  |
 | `bundle`     | The payload is itself a complete `1SAV` bundle. This is how a card holds its saves. See [Nested bundles](#nested-bundles).                                                                                                                                                          |
 | `system`     | A file or directory on a [card](/specifications/cards/) that belongs to the card or the console rather than to any game, such as a PS2's network settings. Only in a card. `path` is required and `game` is forbidden; see [System entries](/specifications/cards/#system-entries). |
@@ -328,8 +329,9 @@ A `card-image` says the blob is a whole card rather than one game's save, so a c
 bundle's `game` as a description of its contents. A `system` part says the same of itself: it belongs to no game, so a
 header `game` does not describe it either, even on a card whose saves are all one game's.
 
-A `state` part takes `slot` and no other optional key. A `screenshot` part takes `content_type` and no other. Each takes
-extension keys, as every part does.
+A `state` part takes `slot` and no other optional key. A `screenshot` part takes `content_type` and `aspect` and no
+other. An `excerpt` part takes `offset`, `address` and `requested` and no other. Each takes extension keys, as every
+part does.
 
 A producer MAY carry both: the image as a byte-exact archive of one physical card, and that card's saves as `bundle`
 parts for portability. Keeping the image alongside the split saves is how a producer preserves what splitting drops; see
@@ -348,7 +350,7 @@ writes it there.
 
 ##### Minting a kind
 
-The seven above are this spec's [slugs](/specifications/common-types/slug/); a producer with a kind of its own takes a
+The eight above are this spec's [slugs](/specifications/common-types/slug/); a producer with a kind of its own takes a
 [reverse-DNS name](/specifications/common-types/reverse-dns-name/) instead. A decoder handles a kind it does not
 recognise as `aux`, and round-trips the part.
 
@@ -427,6 +429,9 @@ has no bundle to hash, and so no [content hash](#content-hash) to carry, slice o
 | 14  | `bound_to`     | map         | no   | What a bound payload is bound to: the console, the account or the medium, each by the identifier its system binds the bytes with. Only beside `binding`. See [Bound payloads](#bound-payloads).                                                                                                                                                                                                                                        |
 | 15  | `aspect`       | array       | no   | The ratio a screenshot shows at, as `[width, height]` in lowest terms. Only on a `screenshot` part. See [How it shows](/specifications/screenshots/#how-it-shows).                                                                                                                                                                                                                                                                     |
 | 16  | `filename`     | array       | no   | The name this part's bytes go by as a file of their own, as a [path](#paths), on an `aux` part or one of a kind a producer minted. See [Part kinds](#part-kinds).                                                                                                                                                                                                                                                                      |
+| 17  | `offset`       | uint        | no   | Where an excerpt's first byte sits in the ROM, counted from 0, in the form [`rom_hashes`](#game-hints-map) hashes it. Only on an `excerpt` part, which requires it. See [ROM excerpts](/specifications/states/#rom-excerpts).                                                                                                                                                                                                          |
+| 18  | `address`      | uint        | no   | Where the core read an excerpt's first byte, on its CPU's bus. Only on an `excerpt` part.                                                                                                                                                                                                                                                                                                                                              |
+| 19  | `requested`    | uint        | no   | How many bytes an excerpt asked for, where the ROM ended before that many. Only on an `excerpt` part.                                                                                                                                                                                                                                                                                                                                  |
 | -1  | `payload`      | bstr        | yes  | The payload bytes. Negative, so the whole unsigned range stays free for later versions; see [Additive integer keys](/specifications/universal-saves-format/#additive-integer-keys).                                                                                                                                                                                                                                                    |
 
 - Parts **MUST** sit in strictly ascending `id` order, so no two share one.
@@ -460,6 +465,9 @@ for one game may name it in the header instead, and that is the honest answer to
 Whether the parts then repeat it is the [index copy](#nested-bundles) question, not an identity question.
 
 - Two parts of one kind in one bundle **MUST NOT** agree on `role`, `path` and `slot` together.
+
+The rule leaves out [excerpts](/specifications/states/#rom-excerpts), which carry none of the three. Their `offset` and
+`address` tell them apart.
 
 Those three are how a consumer names a part to a user and matches it against a target, so two parts a consumer cannot
 tell apart is a bundle it cannot act on. Parts of different [kinds](#part-kinds) never clash, so a state part and its

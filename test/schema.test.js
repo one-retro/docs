@@ -33,7 +33,7 @@ describe("CDDL schema", { skip }, () => {
   describe("rejects", () => {
     for (const [name, bundle] of Object.entries(invalid)) {
       it(name, () => {
-        const run = h.validate(h.writeItem(name, bundle));
+        const run = h.reject(h.writeItem(name, bundle));
         assert.equal(run.status, 1, "expected the schema to reject this bundle");
       });
     }
@@ -45,7 +45,7 @@ describe("CDDL schema", { skip }, () => {
   describe("rejects what a later version adds", () => {
     for (const [name, bundle] of Object.entries(roundTrip)) {
       it(name, () => {
-        const run = h.validate(h.writeItem(name, bundle));
+        const run = h.reject(h.writeItem(name, bundle));
         assert.equal(run.status, 1, "expected the schema to reject this bundle");
       });
     }
@@ -73,6 +73,14 @@ describe("CDDL schema", { skip }, () => {
     // writeItem can be relaxed.
     const run = h.validate(`${h.dir}/does-not-exist.cbor`);
     assert.equal(run.status, 1);
+  });
+
+  // A rejection test reads only the exit code, and a preload that failed to
+  // load would exit 1 too, so every rejection would pass without checking
+  // anything. The quiet run has to accept what the full one accepts.
+  it("still accepts a valid bundle with the report turned off", () => {
+    const run = h.reject(h.writeItem("quiet-accepts", valid["state-excerpts"]));
+    assert.equal(run.status, 0, `expected valid, got: ${run.stdout}${run.stderr}`);
   });
 
   it("finds the tool the same way the extension suite does", () => {

@@ -31,6 +31,9 @@ Non-normative. Each entry points at the text that defines the term, and that tex
   loads. Also the [`state` shape](/specifications/states/).
 - **Screenshot.** An image of a game's screen. A state carries one as a `screenshot` part, and the
   [`screenshot` shape](/specifications/screenshots/) carries one on its own.
+- **Excerpt.** A few bytes of the ROM a state was taken against, which the core read and did not keep. A state carries
+  them as `excerpt` parts, so a consumer with no ROM can still read the state. See
+  [ROM excerpts](/specifications/states/#rom-excerpts).
 - **Card.** The [`card` shape](/specifications/cards/): one memory card, its saves nested one per part. The
   [`card` map](/specifications/bundle/#card-map) is required on it and forbidden elsewhere.
 - **Device.** The [`device` shape](/specifications/device/): one console's storage read whole, its components nested one
@@ -48,7 +51,7 @@ long forms: in-game save and save state.
 ## Addressing a part
 
 - **Kind.** What a part's bytes are: absent for a save, or
-  [`state`, `screenshot`, `bundle`, `system`, `card-image` or `aux`](/specifications/bundle/#part-kinds).
+  [`state`, `screenshot`, `excerpt`, `bundle`, `system`, `card-image` or `aux`](/specifications/bundle/#part-kinds).
 - **Role.** Which socket the bytes came out of, not what medium they are on. A controller pak is a card that lives in a
   controller. Names come from the [Save Roles registry](/registries/roles/).
 - **Path.** Where the bytes sat in the container they came from, as a [list of segments](/specifications/bundle/#paths),
@@ -63,7 +66,7 @@ long forms: in-game save and save state.
   The inner header is authoritative and [wins on a mismatch](/specifications/bundle/#nested-bundles).
 
 `role`, `path` and `slot` together are [how a consumer names a part](/specifications/bundle/#part-map). No two parts of
-one kind in a bundle agree on all three.
+one kind in a bundle agree on all three, excerpts aside.
 
 ## Who does what
 

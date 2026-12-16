@@ -234,6 +234,28 @@ const statePart = (options = {}) => part({ kind: "state", payload: pattern(4096,
 const screenshot = (id, payload = PNG, type = "image/png", aspect) =>
   part({ id, kind: "screenshot", payload, extra: new Map([[6, type], ...(aspect ? [[15, aspect]] : [])]) });
 
+// A run of the ROM the state's data points at. Keys 17 to 19 are the run's
+// offset in the ROM, the address the core read it at, and the length asked for
+// where the ROM ended first.
+const excerpt = (id, offset, payload, { address, requested } = {}) =>
+  part({
+    id,
+    kind: "excerpt",
+    payload,
+    extra: new Map([
+      [17, offset],
+      ...(address === undefined ? [] : [[18, address]]),
+      ...(requested === undefined ? [] : [[19, requested]]),
+    ]),
+  });
+
+// A SNES state from a MiSTer, against a HiROM game whose ROM the hashes name.
+// Its state part is small, since a validator's report on a rejected state
+// repeats it once for every arm a part could have matched.
+const SNES_MISTER = map({ 0: "emulator", 2: "mister", 4: "snes-mister" });
+const snesState = (parts, game = map({ 1: ROM_HASHES, 4: "Final Fantasy III" })) =>
+  bundle(map({ 0: "state", 1: "snes", 2: game, 3: SNES_MISTER }), [smallStatePart(), ...parts]);
+
 const emeraldState = bundle(map({ 0: "state", 1: "gba", 2: EMERALD, 3: map({ 2: "mgba", 4: "mgba" }), 7: TAKEN_AT }), [
   statePart({ id: 0, slot: 1 }),
   screenshot(1),
@@ -970,6 +992,29 @@ export const valid = {
     [screenshot(0, pattern(4096, 83), "image/jpeg")],
   ),
 
+  // Two HDMA tables in HiROM bank $C3, at offsets $034A10 and $034C00. Each
+  // is a run of its own, since the bytes between them are not carried.
+  "state-excerpts": snesState([
+    excerpt(1, 0x034a10, pattern(412, 83), { address: 0xc34a10 }),
+    excerpt(2, 0x034c00, pattern(96, 89), { address: 0xc34c00 }),
+  ]),
+
+  // One run of a LoROM game read at two mirrors, $00:8000 and $80:8000. They
+  // are one part of the ROM at two addresses, so they stay apart.
+  "state-excerpts-mirrored": snesState([
+    excerpt(1, 0, pattern(64, 97), { address: 0x008000 }),
+    excerpt(2, 0, pattern(64, 97), { address: 0x808000 }),
+  ]),
+
+  // A run by offset alone, where the address would not say which byte it is.
+  "state-excerpt-without-an-address": snesState([excerpt(1, 0x7fc0, pattern(32, 101))]),
+
+  // The ROM ended inside both runs: 16 of 64 bytes, then none of 32.
+  "state-excerpt-past-the-end": snesState([
+    excerpt(1, 0x0ffff0, pattern(16, 103), { requested: 64 }),
+    excerpt(2, 0x100100, Buffer.alloc(0), { requested: 32 }),
+  ]),
+
   // A SNES frame is 256 by 224 pixels, and a TV showed it at 4:3. The image
   // keeps its own pixels, and `aspect` says how wide to show them.
   "screenshot-with-aspect": bundle(map({ 0: "screenshot", 1: "snes", 3: map({ 2: "snes9x", 4: "snes9x" }) }), [
@@ -1386,6 +1431,31 @@ export const invalid = {
   // so a consumer restoring an in-game save never meets either.
   "state-part-in-a-save": bundle(map({ 0: "save", 1: "gba" }), [smallStatePart()]),
   "screenshot-part-in-a-save": bundle(map({ 0: "save", 1: "gba" }), [part({ id: 0 }), screenshot(1, pattern(16, 59))]),
+
+  // An excerpt sits only in a state, names no game or media type, and has an
+  // offset.
+  "excerpt-in-a-save": bundle(map({ 0: "save", 1: "snes", 2: map({ 1: ROM_HASHES }) }), [
+    part({ id: 0 }),
+    excerpt(1, 0x034a10, pattern(16, 83)),
+  ]),
+  "excerpt-without-an-offset": snesState([
+    part({ id: 1, kind: "excerpt", payload: pattern(16, 83), extra: new Map([[18, 0xc34a10]]) }),
+  ]),
+  "excerpt-offset-negative": snesState([excerpt(1, -1, pattern(16, 83))]),
+  "excerpt-with-a-game": snesState([
+    part({ id: 1, kind: "excerpt", payload: pattern(16, 83), game: map({ 4: "Another" }), extra: new Map([[17, 0]]) }),
+  ]),
+  "excerpt-with-a-content-type": snesState([
+    part({
+      id: 1,
+      kind: "excerpt",
+      payload: pattern(16, 83),
+      extra: new Map([
+        [6, "application/octet-stream"],
+        [17, 0],
+      ]),
+    }),
+  ]),
 
   // A state part is the core's own data, which has no media type to name.
   "state-part-with-content-type": bundle(map({ 0: "state", 3: MGBA }), [
@@ -1834,6 +1904,42 @@ export const malformedDeterminism = {
 const innerSave = bundle(map({ 0: "save", 1: "psx", 2: MGS }), [part({ payload: pattern(16, 5) })]);
 
 export const malformedStructure = {
+  // An excerpt's ROM is the one the header's game hashes, so the hashes have to
+  // be there.
+  "excerpt-without-rom-hashes": snesState(
+    [excerpt(1, 0x034a10, pattern(16, 83), { address: 0xc34a10 })],
+    map({ 4: "Final Fantasy III" }),
+  ),
+
+  // The limit is on a state's excerpts together, so one alone can break it,
+  // and so can 8192 and 8193 bytes, one byte over between them.
+  "excerpt-over-16-kib": snesState([excerpt(1, 0, pattern(16385, 83))]),
+  "excerpts-over-16-kib-together": snesState([
+    excerpt(1, 0, pattern(8192, 83)),
+    excerpt(2, 0x10000, pattern(8193, 89)),
+  ]),
+
+  // `requested` says the ROM ended first, so it is longer than what came back.
+  "excerpt-requested-not-longer": snesState([excerpt(1, 0x0ffff0, pattern(16, 103), { requested: 16 })]),
+  "excerpt-requested-of-nothing": snesState([excerpt(1, 0, Buffer.alloc(0), { requested: 0 })]),
+  "excerpt-empty-without-requested": snesState([excerpt(1, 0x100100, Buffer.alloc(0))]),
+
+  // Excerpts sit in ascending order of offset, and a run that continues
+  // another is joined to it, so two producers write one set of parts.
+  "excerpts-out-of-order": snesState([excerpt(1, 0x200, pattern(16, 83)), excerpt(2, 0x100, pattern(16, 89))]),
+  "excerpts-that-continue": snesState([excerpt(1, 0x100, pattern(16, 83)), excerpt(2, 0x110, pattern(16, 89))]),
+  "excerpts-that-overlap": snesState([
+    excerpt(1, 0x034a10, pattern(32, 83), { address: 0xc34a10 }),
+    excerpt(2, 0x034a20, pattern(32, 89), { address: 0xc34a20 }),
+  ]),
+
+  // A state's excerpts all carry an address or none does, since a run with one
+  // and a run without could continue each other and not be joined.
+  "excerpts-with-and-without-an-address": snesState([
+    excerpt(1, 0x100, pattern(16, 83)),
+    excerpt(2, 0x200, pattern(16, 89), { address: 0xc00200 }),
+  ]),
+
   // A ratio has one spelling, its lowest terms, or one screenshot would have two
   // content hashes.
   "aspect-not-in-lowest-terms": bundle(map({ 0: "screenshot" }), [screenshot(0, pattern(16, 59), "image/png", [8, 6])]),
@@ -2125,7 +2231,7 @@ export const malformedStructure = {
 
 export const roundTrip = {
   // An integer key nobody has assigned yet, on a part and on the header.
-  "part-unknown-integer-key": bundle(map({ 0: "save" }), [part({ extra: new Map([[17, "later"]]) })]),
+  "part-unknown-integer-key": bundle(map({ 0: "save" }), [part({ extra: new Map([[20, "later"]]) })]),
   "header-unknown-integer-key": bundle(map({ 0: "save", 16: "later" }), [part()]),
 
   // A shape this version does not define. A decoder keeps the bundle, and

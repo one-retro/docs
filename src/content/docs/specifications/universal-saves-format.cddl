@@ -85,7 +85,11 @@ collection-header = {
 ; One save state: an emulator's snapshot of a running game, which only the core
 ; that took it loads. So `source` is required, and has to name that core, or the
 ; app where nothing runs one.
-state-bundle = [state-header, [+ (state-part / screenshot-part / card-image-part / part)], ? archive]
+state-bundle = [
+  state-header,
+  [+ (state-part / screenshot-part / excerpt-part / card-image-part / part)],
+  ? archive,
+]
 
 state-header = {
     0 => "state",
@@ -383,6 +387,23 @@ state-part = {
   0 => uint,          ; id
   1 => "state",       ; kind
   ? 4 => uint,        ; slot     (the number the emulator gave it)
+  9 => sha256-hash,   ; sha256   (over the payload)
+  -1 => bstr,         ; payload
+  * reverse-dns => any,   ; extension keys, flat as in the header
+}
+
+; A few bytes of the ROM the state was taken against, which the core read and
+; did not keep. It names no `game`: its ROM is the one the header's `game`
+; hashes. That the header's `game` then carries `rom_hashes`, that a state's
+; excerpts hold 16384 bytes at most between them, that `requested` exceeds the
+; payload's length, that a state's excerpts all carry `address` or none does,
+; and how excerpts are ordered and joined, are prose.
+excerpt-part = {
+  0 => uint,          ; id
+  1 => "excerpt",     ; kind
+  17 => uint,         ; offset    (in the ROM, as `rom_hashes` hashes it)
+  ? 18 => uint,       ; address   (on the bus the core read it from)
+  ? 19 => uint,       ; requested (where the ROM ended before that many)
   9 => sha256-hash,   ; sha256   (over the payload)
   -1 => bstr,         ; payload
   * reverse-dns => any,   ; extension keys, flat as in the header

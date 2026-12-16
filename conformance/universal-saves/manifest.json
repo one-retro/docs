@@ -3,9 +3,9 @@
   "spec_version": "0.13",
   "generated_from": "test/bundles.js",
   "counts": {
-    "valid": 75,
+    "valid": 79,
     "round-trip": 18,
-    "invalid": 230
+    "invalid": 245
   },
   "cases": [
     {
@@ -429,6 +429,34 @@
       "note": "A screenshot on its own, linked to its game and the emulator that took it. PPSSPP writes JPEG, and it stays JPEG: encoding it again could not get back what the first encode dropped."
     },
     {
+      "name": "state-excerpts",
+      "expect": "valid",
+      "file": "valid/state-excerpts.cbor",
+      "sha256": "9dbc22ab08bb98f3f1b46df69f5bf15068284f560cc57a3a92f2fb986a8376ff",
+      "note": "Two HDMA tables in HiROM bank $C3, at offsets $034A10 and $034C00. Each is a run of its own, since the bytes between them are not carried."
+    },
+    {
+      "name": "state-excerpts-mirrored",
+      "expect": "valid",
+      "file": "valid/state-excerpts-mirrored.cbor",
+      "sha256": "9a464d4a7635be0141af5fa66b83fd1761ef538b3bc6853401233ea0d2fd664d",
+      "note": "One run of a LoROM game read at two mirrors, $00:8000 and $80:8000. They are one part of the ROM at two addresses, so they stay apart."
+    },
+    {
+      "name": "state-excerpt-without-an-address",
+      "expect": "valid",
+      "file": "valid/state-excerpt-without-an-address.cbor",
+      "sha256": "340e4455439f8e940da75389b4af7cdf8ac8489dcba221dd186557c0174c1a75",
+      "note": "A run by offset alone, where the address would not say which byte it is."
+    },
+    {
+      "name": "state-excerpt-past-the-end",
+      "expect": "valid",
+      "file": "valid/state-excerpt-past-the-end.cbor",
+      "sha256": "a1765cfe6c28b7ad2d26fd303459640a3a0fe00d3017a7a27e9f4251f9fa38e9",
+      "note": "The ROM ended inside both runs: 16 of 64 bytes, then none of 32."
+    },
+    {
       "name": "screenshot-with-aspect",
       "expect": "valid",
       "file": "valid/screenshot-with-aspect.cbor",
@@ -537,7 +565,7 @@
       "name": "part-unknown-integer-key",
       "expect": "round-trip",
       "file": "round-trip/part-unknown-integer-key.cbor",
-      "sha256": "25c0801f4527959645fc8d6e3e0c699f2f76d1cc70c78cbba46952c553fb2ad0",
+      "sha256": "22e4df09106a25dd660917932960e755714af9381b7e6cd8e5f96866aa81eff9",
       "note": "An integer key nobody has assigned yet, on a part and on the header."
     },
     {
@@ -1170,6 +1198,46 @@
       "file": "invalid/screenshot-part-in-a-save.cbor",
       "sha256": "49b7e30e35c68334d7fa949b1a1f5f94c5da02907302daa419cde074383f0af1",
       "note": "A state part and a screenshot part sit only in the shapes that hold them, so a consumer restoring an in-game save never meets either."
+    },
+    {
+      "name": "excerpt-in-a-save",
+      "expect": "invalid",
+      "rejected_by": "schema",
+      "file": "invalid/excerpt-in-a-save.cbor",
+      "sha256": "829a4cee63d66d71b6cdd07e8db5dd6c3944a31a8320ec513cceb0b2494cd429",
+      "note": "An excerpt sits only in a state, names no game or media type, and has an offset."
+    },
+    {
+      "name": "excerpt-without-an-offset",
+      "expect": "invalid",
+      "rejected_by": "schema",
+      "file": "invalid/excerpt-without-an-offset.cbor",
+      "sha256": "b9f44bbd4793d559d3d0b33a4bc0eb405726b2971c79a75beee00c426c943c4a",
+      "note": "An excerpt sits only in a state, names no game or media type, and has an offset."
+    },
+    {
+      "name": "excerpt-offset-negative",
+      "expect": "invalid",
+      "rejected_by": "schema",
+      "file": "invalid/excerpt-offset-negative.cbor",
+      "sha256": "0b31648f21ac65285db95cd0d5a88917848b35eb61a04c4984eb103c22ab7fc8",
+      "note": "An excerpt sits only in a state, names no game or media type, and has an offset."
+    },
+    {
+      "name": "excerpt-with-a-game",
+      "expect": "invalid",
+      "rejected_by": "schema",
+      "file": "invalid/excerpt-with-a-game.cbor",
+      "sha256": "1b2a086b1ba428255b3ab9f814195f0c80df6d202f4978d8748681ac022aa8b8",
+      "note": "An excerpt sits only in a state, names no game or media type, and has an offset."
+    },
+    {
+      "name": "excerpt-with-a-content-type",
+      "expect": "invalid",
+      "rejected_by": "schema",
+      "file": "invalid/excerpt-with-a-content-type.cbor",
+      "sha256": "c1df38a67d8cfa917a46186052f784e210c986c01d2dba9383222c480ba26739",
+      "note": "An excerpt sits only in a state, names no game or media type, and has an offset."
     },
     {
       "name": "state-part-with-content-type",
@@ -2050,6 +2118,86 @@
       "file": "invalid/archive-attachments-repeated.cbor",
       "sha256": "814538b8b70ecf1be12a30d7d84817853c4c7bbf2ff6979dfb056a5a29bc9d3b",
       "note": "A list keyed by path runs in ascending order of path, segment by segment, with no path repeated: `firmware`, and an archive map's `files` and `attachments`. A path that runs out first sorts first."
+    },
+    {
+      "name": "excerpt-without-rom-hashes",
+      "expect": "invalid",
+      "rejected_by": "structure",
+      "file": "invalid/excerpt-without-rom-hashes.cbor",
+      "sha256": "6aa33293d9ff6c831c8fe3b5891d3f154b7996ce6d1a05600ab54018ac56cf66",
+      "note": "An excerpt's ROM is the one the header's game hashes, so the hashes have to be there."
+    },
+    {
+      "name": "excerpt-over-16-kib",
+      "expect": "invalid",
+      "rejected_by": "structure",
+      "file": "invalid/excerpt-over-16-kib.cbor",
+      "sha256": "f9fb21660599cffef5141de9b8296f00e4c470b2cccbf19abe0f7bda1863f884",
+      "note": "The limit is on a state's excerpts together, so one alone can break it, and so can 8192 and 8193 bytes, one byte over between them."
+    },
+    {
+      "name": "excerpts-over-16-kib-together",
+      "expect": "invalid",
+      "rejected_by": "structure",
+      "file": "invalid/excerpts-over-16-kib-together.cbor",
+      "sha256": "76fb96ab2a6e9fb8fb0b1f8427d248301aff66a9e1a54bae37e98ea6be01c0f7",
+      "note": "The limit is on a state's excerpts together, so one alone can break it, and so can 8192 and 8193 bytes, one byte over between them."
+    },
+    {
+      "name": "excerpt-requested-not-longer",
+      "expect": "invalid",
+      "rejected_by": "structure",
+      "file": "invalid/excerpt-requested-not-longer.cbor",
+      "sha256": "b7456eead077aabd99d4781d02372c4d6d364f3cde8f9b76907194520e1a1a98",
+      "note": "`requested` says the ROM ended first, so it is longer than what came back."
+    },
+    {
+      "name": "excerpt-requested-of-nothing",
+      "expect": "invalid",
+      "rejected_by": "structure",
+      "file": "invalid/excerpt-requested-of-nothing.cbor",
+      "sha256": "1bd8bc6fc72251d4251305932b146a07b67245c00b054cf125ad1f3d942f4073",
+      "note": "`requested` says the ROM ended first, so it is longer than what came back."
+    },
+    {
+      "name": "excerpt-empty-without-requested",
+      "expect": "invalid",
+      "rejected_by": "structure",
+      "file": "invalid/excerpt-empty-without-requested.cbor",
+      "sha256": "3f5e129534e90f95488ba40ca62d1b964bc578029f9a63527ce3d239d5c32c2d",
+      "note": "`requested` says the ROM ended first, so it is longer than what came back."
+    },
+    {
+      "name": "excerpts-out-of-order",
+      "expect": "invalid",
+      "rejected_by": "structure",
+      "file": "invalid/excerpts-out-of-order.cbor",
+      "sha256": "fd40bcdab7110e253df7c9c65965a81dffc253f967d1940402b91bb97a835b66",
+      "note": "Excerpts sit in ascending order of offset, and a run that continues another is joined to it, so two producers write one set of parts."
+    },
+    {
+      "name": "excerpts-that-continue",
+      "expect": "invalid",
+      "rejected_by": "structure",
+      "file": "invalid/excerpts-that-continue.cbor",
+      "sha256": "3bf870bc2bd8dc0d7bd4292fa5cfa4ffeec3b959650fe54a15c9bfd1bbc66768",
+      "note": "Excerpts sit in ascending order of offset, and a run that continues another is joined to it, so two producers write one set of parts."
+    },
+    {
+      "name": "excerpts-that-overlap",
+      "expect": "invalid",
+      "rejected_by": "structure",
+      "file": "invalid/excerpts-that-overlap.cbor",
+      "sha256": "6c1725eba3b0f33ac91172edea888d8680732f1bd85eaa038c3ba796c65d99d7",
+      "note": "Excerpts sit in ascending order of offset, and a run that continues another is joined to it, so two producers write one set of parts."
+    },
+    {
+      "name": "excerpts-with-and-without-an-address",
+      "expect": "invalid",
+      "rejected_by": "structure",
+      "file": "invalid/excerpts-with-and-without-an-address.cbor",
+      "sha256": "83e874bc072e097989f8969c08627bb19f94b33057370ae744577c6ac0fddc9b",
+      "note": "A state's excerpts all carry an address or none does, since a run with one and a run without could continue each other and not be joined."
     },
     {
       "name": "aspect-not-in-lowest-terms",

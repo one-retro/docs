@@ -99,7 +99,7 @@ describe("medium kinds", { skip }, () => {
       describe("rejects", () => {
         for (const [name, value] of Object.entries(invalid)) {
           it(name, () => {
-            const run = h.validate(h.writeItem(`${kind}-${name}`, value));
+            const run = h.reject(h.writeItem(`${kind}-${name}`, value));
             assert.equal(run.status, 1, "expected the schema to reject this value");
           });
         }

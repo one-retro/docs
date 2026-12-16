@@ -12,9 +12,10 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync, statSync, accessSync, constants } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, statSync, accessSync, constants } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { encode } from "./cbor.js";
 
@@ -44,6 +45,21 @@ export function findCddl() {
 }
 
 export const cddl = findCddl();
+
+// The Ruby that runs the tool, read off its script's first line, so a rejection
+// can be checked with the report turned off; see cddl-quiet.rb. Null where the
+// tool is not a Ruby script, and a rejection then runs it as it is.
+function rubyOf(bin) {
+  try {
+    const first = readFileSync(bin, "utf8").split("\n", 1)[0];
+    return /^#!\s*(?:\/usr\/bin\/env\s+)?(\S*ruby\S*)/.exec(first)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const ruby = cddl ? rubyOf(cddl) : null;
+const QUIET = fileURLToPath(new URL("./cddl-quiet.rb", import.meta.url));
 export const skip = cddl ? false : "cddl not installed; run `gem install cddl` to enable these";
 
 // A scratch directory plus the two operations every schema test needs. Call in
@@ -66,6 +82,15 @@ export function harness(schema) {
     // state bundle has enough arms to overrun spawnSync's 1 MiB default. The
     // child is then killed and the status comes back null, not 1.
     validate: (file) => spawnSync(cddl, [schema, "validate", file], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }),
+    // For a test that expects a rejection and reads only the exit code. Without
+    // the report, a rejection takes as long as an acceptance does.
+    reject: (file) =>
+      ruby
+        ? spawnSync(ruby, ["-r", QUIET, cddl, schema, "validate", file], {
+            encoding: "utf8",
+            maxBuffer: 64 * 1024 * 1024,
+          })
+        : spawnSync(cddl, [schema, "validate", file], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }),
     generate: () => spawnSync(cddl, [schema, "generate"], { encoding: "utf8" }),
   };
 }

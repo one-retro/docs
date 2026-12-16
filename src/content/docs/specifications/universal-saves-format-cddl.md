@@ -33,16 +33,16 @@ What it cannot check is which arm a value was _meant_ to be in.
 
 What each shape holds at its own level is checked. Each shape pairs its header with the parts it may hold, so a
 validator rejects a save or a state holding a `bundle` part, a device or a collection holding anything else, a card
-holding a bare save part, and a device component without a `role`. A `state`, `screenshot` or `system` part sits only in
-the shape that holds it.
+holding a bare save part, and a device component without a `role`. A `state`, `screenshot`, `excerpt` or `system` part
+sits only in the shape that holds it.
 
 [One encoding per bundle](/specifications/universal-saves-format/#one-encoding-per-bundle) is checked where a value can
 show it. Each part default fails when spelled out: `"save"` as a `kind` and `"primary"` as a `role` are excluded, and so
 is a `path` of no segments. An optional map, text or byte string fails when empty, and `utc_offset` fails at zero. A
-`bundle` part fails with a `content_type` or a `binding`, a `system` or `card-image` part with a `game`, and a part with
-`bound_to` but no `binding`. A file in an archive map fails unless it carries exactly one of `size`, `part` and
-`attachment`, or with `hashes` beside `part` or `attachment`, and `reads` fails at zero. An archive map's date fails as
-text that is not EDTF level 1 or that carries a time of day, and an attachment fails without a `content_type`. A
+`bundle` part fails with a `content_type` or a `binding`, a `system`, `card-image` or `excerpt` part with a `game`, and
+a part with `bound_to` but no `binding`. A file in an archive map fails unless it carries exactly one of `size`, `part`
+and `attachment`, or with `hashes` beside `part` or `attachment`, and `reads` fails at zero. An archive map's date fails
+as text that is not EDTF level 1 or that carries a time of day, and an attachment fails without a `content_type`. A
 `filename` fails on a save part. A path fails as text rather than a list, and a segment fails empty, as `.` or `..`,
 with a `/` or a `\` in it, or past 255 bytes.
 
@@ -59,10 +59,17 @@ These rules are left to prose, since a schema cannot see them:
 - A path's segments running to at most 512 bytes together.
 - Each list keyed by path, `firmware` and an archive map's `files` and `attachments`, being in ascending order of path
   with no path repeated.
-- No two parts of one kind agreeing on `role`, `path` and `slot` at once, and no two parts of a device sharing a `role`.
+- No two parts of one kind agreeing on `role`, `path` and `slot` at once, excerpts aside, and no two parts of a device
+  sharing a `role`.
 - A part's `game` or `source` differing from the header's, and a `bundle` part's index copies matching the inner header.
 - A state holding exactly one `state` part and at most one `screenshot`.
 - A screenshot's `aspect` in lowest terms.
+- A state with an `excerpt` part carrying `rom_hashes` in its header's `game`.
+- A state's excerpts holding 16384 bytes at most between them, in ascending order of `offset` and then `address`, with
+  none overlapping or continuing another.
+- A state's excerpts all carrying an `address`, or none of them carrying one.
+- An excerpt carrying `address` only where the address alone says which byte of the ROM it is.
+- An excerpt's payload being shorter than its `requested`, and never empty without one.
 - A `system` part for a file's directory, ahead of the file's own.
 - A `dirent` as long as the format of the card it came from makes one, and a Controller Pak note's as 32 bytes.
 - A Neo Geo card's `system_area` being its 64-byte header block, and an N64 pak's its 32-byte label.

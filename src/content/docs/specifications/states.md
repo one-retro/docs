@@ -96,6 +96,8 @@ A state's parts are the state itself and what the emulator kept with it:
   save. A clock footer the emulator appended to it goes into the clock's [extension keys](#extension-keys) instead. A
   consumer can lift it into a save bundle of its own. An N64 cartridge's has the role `cartridge`, as on a save, and the
   state then names `n64` as its `system`.
+- **Excerpts of the ROM.** Any number, of kind `excerpt`: bytes of the ROM that the state's data points at and does not
+  hold. See [ROM excerpts](#rom-excerpts).
 - **Anything else** the emulator's file holds is an `aux` part, named by `path` for where it sat. That is whatever
   neither the header nor an [extension key](#extension-keys) has a place for, such as RetroArch's achievement block.
 
@@ -127,6 +129,93 @@ file need not come back byte for byte, as long as the emulator loads it.
 
 RetroArch's slot number is in its file's name. `.state` is slot 0, `.state1` is slot 1, and `.state.auto` has an
 `origin` of `auto` and no slot. Project64's `.pj` is slot 0 the same way.
+
+## ROM excerpts
+
+A core reads some of what it shows straight from the ROM, and a state holds no copy of it. A SNES's HDMA channels are an
+example. The state keeps each channel's registers, which point at a table. The table is often in the ROM. A consumer
+with the state and no ROM cannot draw the screen the state holds. An `excerpt` part carries those bytes, so it can.
+
+Only a producer with the ROM in hand can write an excerpt. That is the emulator that took the state, or a converter
+given the ROM.
+
+### What an excerpt holds
+
+An excerpt is one run of bytes, read from the ROM in the form [`rom_hashes`](/specifications/bundle/#game-hints-map)
+hashes it. That form has no header a file format put in front of the ROM. It holds an N64 ROM in big-endian order.
+
+| Key | Name        | Notes                                                                        |
+| --- | ----------- | ---------------------------------------------------------------------------- |
+| 17  | `offset`    | Where the first byte sits in the ROM, counted from 0. Required.              |
+| 18  | `address`   | Where the core read the first byte, on its CPU's bus.                        |
+| 19  | `requested` | How many bytes the producer asked for, where the ROM ended before that many. |
+
+`address` is one unsigned integer. A SNES's 24-bit address is its bank times 65536, plus the address within the bank.
+The byte at index _i_ of the payload is the one at `address` + _i_. A producer splits an excerpt where that stops being
+so, such as at the end of a LoROM bank.
+
+A producer **MUST NOT** write `address` where the address alone does not say which byte of the ROM it is. On a SNES
+under a LoROM, HiROM or ExHiROM mapping, it does. On a Game Boy it does not, since a register decides which bank of the
+ROM sits at $4000.
+
+`requested` says that the ROM ended inside the run. The payload holds the bytes up to that end, which can be none. The
+rest of the run lies past the end of the ROM. That is not the same as a byte that no excerpt holds, which the producer
+did not carry.
+
+- An excerpt's payload **MUST** be shorter than its `requested`, where it has one.
+- An excerpt with an empty payload **MUST** have a `requested`.
+
+A HiROM game's HDMA table at $C3:4A10, which sits at offset $034A10 in its ROM:
+
+```text
+{ 0: 2, 1: "excerpt", 9: 18540(h'…32 bytes…'), 17: 215568, 18: 12798480, -1: h'…412 bytes…' }
+```
+
+### Which bytes
+
+- A producer **MUST** carry only bytes that the state's data points at and does not hold.
+- A state's excerpts **MUST NOT** hold more than 16384 bytes between them.
+
+An excerpt is the game's own bytes, which belong to whoever holds the game's rights. The state needs a few of them, and
+the bundle carries no more. A producer never carries the start of the ROM, or any other run, in case a consumer wants
+it.
+
+The limit leaves room for the largest case known. Eight HDMA channels can each read an indirect table and its data on
+every one of 240 lines. That comes to about 13 KiB.
+
+### Which ROM
+
+An excerpt's ROM is the one the header's `game` hashes. An excerpt names no `game` of its own.
+
+- A state with an excerpt **MUST** carry `rom_hashes` in its header's `game`.
+
+This version defines excerpts of a cartridge's ROM, and not of a disc.
+
+### Order
+
+An excerpt covers `requested` bytes where it has a `requested`, and its payload's bytes where it has none. Two excerpts
+overlap or continue each other where the second starts inside what the first covers, or right after it. Two excerpts
+with an `address` also need their addresses as far apart as their offsets. Two runs that mirror one part of the ROM at
+different addresses stay apart.
+
+- A producer **MUST** give every excerpt in a state an `address`, or give none of them one.
+- A producer **MUST** join two excerpts that overlap or continue each other.
+- Excerpts **MUST** sit in ascending order of `offset`, then of `address`.
+
+A run with an `address` and a run without one could continue each other, but no one excerpt could hold both.
+
+With these rules, two producers given one state and one ROM write the same excerpts.
+
+### Reading one
+
+A consumer looks a byte up by `address` where the excerpts have one, and by `offset` where they do not. A byte that no
+excerpt holds is unknown to it, never zero.
+
+- A consumer **MUST NOT** write excerpts out as a ROM, or as part of one.
+
+A consumer rebuilding the emulator's file leaves excerpts out, since the emulator reads the ROM itself. A decoder that
+has not heard of the `excerpt` kind handles it as `aux`. It round-trips it, as it does
+[any kind it does not recognise](/specifications/bundle/#minting-a-kind).
 
 ## Extension keys
 
