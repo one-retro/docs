@@ -49,9 +49,9 @@ MAME names most ROMs after the label on the chip, or after where it sits on the 
 ROM has none, and a `baddump` ROM's are those of the best dump there is.
 
 `roms` holds every ROM `-listxml` gives for the set, including those a clone shares with its parent. It leaves out the
-BIOS's ROMs, which belong to the set `bios` names, because a BIOS is the cabinet's rather than the game's. A ROM that
-MAME files under a device of its own, such as the program in a CPS2 board's QSound chip, is the same on every board with
-that device. `-listxml` does not list it with the set, and it is not in `roms`.
+BIOS's ROMs, which belong to the set `bios` names. A BIOS is the cabinet's rather than the game's. A ROM that MAME files
+under a device of its own, such as the program in a CPS2 board's QSound chip, is the same on every board with that
+device. `-listxml` does not list it with the set, and it is not in `roms`.
 
 ### `disks`
 

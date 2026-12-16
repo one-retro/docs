@@ -19,21 +19,21 @@ field. All of them are ASCII, padded with spaces.
 
 ## Keys
 
-| Key | Name             | Type  | Notes                                                                                   |
-| --- | ---------------- | ----- | --------------------------------------------------------------------------------------- |
-| 8   | `title`          | text  | The software name at $80.                                                               |
-| 9   | `producer`       | text  | The producer at $70: the publisher or developer, in its own words.                      |
-| 10  | `product_number` | text  | The product number at $40: `HDR-nnnn`, `MK-51nnn`, `T-nnnnnX`.                          |
-| 11  | `version`        | text  | The product version at $4A, as written: `V1.000`.                                       |
-| 12  | `date`           | text  | The release date at $50.                                                                |
-| 13  | `disc`           | uint  | The disc's number in its set, from `n/m` at $2B.                                        |
-| 14  | `discs`          | uint  | How many discs the set has, from the same field.                                        |
-| 15  | `areas`          | array | The areas the disc declares. See [Areas](#areas).                                       |
-| 16  | `windows_ce`     | bool  | Whether the game runs on Windows CE.                                                    |
-| 17  | `vga`            | bool  | Whether the game supports the VGA box.                                                  |
-| 18  | `expansions`     | array | The expansion units the game supports. See [Peripherals](#peripherals).                 |
-| 19  | `controls`       | array | What a controller must have for the game to accept it. See [Peripherals](#peripherals). |
-| 20  | `peripherals`    | array | The optional peripherals the game supports. See [Peripherals](#peripherals).            |
+| Key | Name             | Type  | Notes                                                                               |
+| --- | ---------------- | ----- | ----------------------------------------------------------------------------------- |
+| 8   | `title`          | text  | The software name at $80.                                                           |
+| 9   | `company`        | text  | The company name at $70: the publisher or developer, in its own words.              |
+| 10  | `product_number` | text  | The product number at $40: `HDR-nnnn`, `MK-51nnn`, `T-nnnnnX`.                      |
+| 11  | `version`        | text  | The product version at $4A, as written: `V1.000`.                                   |
+| 12  | `date`           | text  | The release date at $50.                                                            |
+| 13  | `disc`           | uint  | The disc's number in its set, from `n/m` at $2B.                                    |
+| 14  | `discs`          | uint  | How many discs the set has, from the same field.                                    |
+| 15  | `areas`          | array | The areas the disc declares. See [Areas](#areas).                                   |
+| 16  | `windows_ce`     | bool  | Whether the game runs on Windows CE.                                                |
+| 17  | `vga`            | bool  | Whether the game supports the VGA box.                                              |
+| 18  | `expansions`     | array | The expansion units the game supports. See [Peripherals](#peripherals).             |
+| 19  | `controls`       | array | What a controller needs for the game to accept it. See [Peripherals](#peripherals). |
+| 20  | `peripherals`    | array | The optional peripherals the game supports. See [Peripherals](#peripherals).        |
 
 ## Areas
 
@@ -59,7 +59,7 @@ and each group is a key. A bit not listed is left out.
 | `microphone`     | 10  | The microphone         |
 | `memory-card`    | 11  | The Visual Memory Unit |
 
-| `controls`                   | Bit | A controller must have                  |
+| `controls`                   | Bit | A controller needs                      |
 | ---------------------------- | --- | --------------------------------------- |
 | `start-a-b-direction`        | 12  | Start, A, B and the directional buttons |
 | `c-button`                   | 13  | The C button                            |
@@ -99,7 +99,7 @@ to read one: `save` is `[]` where a producer writes it. A disc has no clock.
 ## Example
 
 An illustrative IP.BIN: a single disc for the United States and Europe. It needs a controller with an analog stick,
-supports the VMU and the Puru Puru Pack, and runs without Windows CE.
+supports the Visual Memory Unit and the Puru Puru Pack, and runs without Windows CE.
 
 ```text
 {

@@ -12,8 +12,9 @@ $100: `NEO-GEO`, then the game's NGH number, its program ROM's size, and where i
 cartridge carries it in its P-ROM. A Neo Geo CD carries the same header, at the same offsets, in the first program file
 its `IPL.TXT` lists. One kind covers both.
 
-The header is big-endian, as the 68000 is. MAME keeps a P-ROM with each pair of bytes swapped, and a producer reading
-one of its sets swaps them back first.
+The header is big-endian, as the 68000 is. MAME keeps a P-ROM with each pair of bytes swapped. A producer reading one of
+its sets swaps them back first. MAME also keeps some 2 MiB P-ROMs with their second half first, so their header is at
+$100100 of the file. A producer puts the two halves back in order before it reads the header.
 
 ## Schema
 

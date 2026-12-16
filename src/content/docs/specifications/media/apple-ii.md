@@ -37,8 +37,10 @@ are facts about the disk, which whoever imaged it recorded, and this kind holds 
 | `iii`          | The Apple III.             |
 | `iii-plus`     | The Apple III Plus.        |
 
-A field of 0, which `INFO` uses for unknown, leaves its key out. `sectors` is 13 for a DOS 3.2 disk, 16 for a later one,
-and both for a disk that boots on either. A 3.5-inch disk leaves it out.
+Where a field is 0, which `INFO` uses for unknown, a producer leaves its key out. Bits 0 to 8 of the compatible hardware
+field name the machines, as the WOZ reference lists them. The reference reserves the bits above 8, and a producer
+ignores them. `sectors` is 13 for a DOS 3.2 disk, 16 for a later one, and both for a disk that boots on either. A
+producer leaves it out for a 3.5-inch disk.
 
 ## The save
 

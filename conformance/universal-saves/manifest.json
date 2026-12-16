@@ -362,7 +362,7 @@
       "name": "game-medium-saves-nothing",
       "expect": "valid",
       "file": "valid/game-medium-saves-nothing.cbor",
-      "sha256": "855f7dcb269b591a9c28ea080166b6a3caf105ce067fc790ccda79b03110a516",
+      "sha256": "42780cd812faeac21857d54fab2f1acb9c535a0af7fb7d37885f084dafa56794",
       "note": "An empty `save` says the cartridge keeps none, which an absent one does not. Super Mario Bros. on NROM has nothing to keep, so this bundle is a state. An arcade board's save is a part for each chip, and the medium names each chip as the part's path does."
     },
     {
@@ -657,14 +657,14 @@
       "expect": "round-trip",
       "file": "round-trip/top-level-element-unknown.cbor",
       "sha256": "7c116af622cf470c65f47530bfd16391a704c7578d9f46dca198987e6e1b493e",
-      "note": "An element a later version adds to the top-level array, after an archive and after none. Every element past the parts is optional, so one left out before a later one is `null`. A decoder carries both and reads the second as a bundle with no archive."
+      "note": "An element a later version adds to the top-level array, after an archive. A decoder carries it and writes it back."
     },
     {
       "name": "top-level-element-after-no-archive",
       "expect": "round-trip",
       "file": "round-trip/top-level-element-after-no-archive.cbor",
       "sha256": "5e355e1f3a0969dbc200683f1643992655b446642d40fefe6ac19563b2c03f6f",
-      "note": "An element a later version adds to the top-level array, after an archive and after none. Every element past the parts is optional, so one left out before a later one is `null`. A decoder carries both and reads the second as a bundle with no archive."
+      "note": "The same after no archive. Every element past the parts is optional, so one left out before a later one is `null`. A decoder carries it, and reads the bundle as one with no archive."
     },
     {
       "name": "game-medium-key-kept-for-every-kind",

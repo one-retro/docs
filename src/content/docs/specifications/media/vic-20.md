@@ -8,8 +8,8 @@ slug: specifications/media/vic-20
 
 A VIC-20 cartridge carries an autostart signature, `A0CBM` at $A004, and no title. A dump in VICE's
 [CRT](https://vice-emu.sourceforge.io/vice_17.html) format records the hardware. Peter Schepers'
-[CRT.TXT](https://ist.uwaterloo.ca/~schepers/formats/CRT.TXT) is where the format began, and its fields of more than one
-byte are big-endian.
+[CRT.TXT](https://ist.uwaterloo.ca/~schepers/formats/CRT.TXT) is where the format began. A CRT file's fields of more
+than one byte are big-endian.
 
 ## Schema
 
@@ -46,18 +46,22 @@ VICE's table stops at 9, and its list of sections names 10.
 A raw dump often starts with a 2-byte load address, such as $A000. That names the block the ROM goes in, and is not
 carried.
 
-`subtype` tells apart revisions of one type. A header older than version 1.1 has no such byte, and a type with one
-revision leaves the key out.
+`subtype` tells apart revisions of one type. A header older than version 1.1 has no such byte. A producer leaves
+`subtype` out for a type with one revision.
 
 ## RAM expansion
 
 `ram_expansion` is 3072, 8192, 16384 or 24576 for an expansion of 3 KiB, 8 KiB, 16 KiB or 24 KiB, and 35840 for one that
-fills every block. No header records it, and a producer writes it from a database.
+fills every block. No header records it. A producer writes it from a database.
 
 ## The save
 
-Most cartridges keep no save, and `save` is `[]`. A Mega-Cart (1) keeps 8 KiB of RAM a battery keeps:
+Most cartridges keep no save, and `save` is `[]`. A Mega-Cart (1) has 8 KiB of RAM a battery keeps:
 `{ 0: "sram", 1: 8192 }`.
+
+VICE writes the memory of four other types back to their file: the Vic Flash Plugin (3), UltiMem (4), Final Expansion
+(5) and Minimon (10). These types keep a save, but this page does not size their memory. A producer leaves `save` out
+for them, and for a type past 10.
 
 ## Not carried
 

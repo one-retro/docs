@@ -34,7 +34,12 @@ can say which machine it is for.
 | `bbc-b`    | 2, a BBC Model B.                 |
 | `master`   | 3, a BBC Master.                  |
 
-A UEF chunk for the Atom names no machine this kind covers.
+A UEF chunk for the Atom names no machine this kind covers. Nor does a value above 4, which the UEF specification does
+not list. A UEF file without chunk &0005 might hold an Atom's tape. A producer that knows the machine from nothing else
+leaves `medium` out for each of these files.
+
+`title` and `copyright` are text in the machines' character set. It is printable ASCII, &20 to &7E, except that &60 is a
+pound sign, `£`. A producer leaves either key out where it holds another byte, or only the spaces that pad it.
 
 ## The save
 

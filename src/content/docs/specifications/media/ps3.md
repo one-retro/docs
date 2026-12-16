@@ -1,6 +1,6 @@
 ---
 title: ps3
-description: A PlayStation 3 disc's title id, versions, parental level, required firmware and output formats.
+description: A PlayStation 3 disc's title ID, versions, parental level, required firmware and output formats.
 slug: specifications/media/ps3
 ---
 
@@ -10,6 +10,9 @@ to carry
 A PlayStation 3 disc describes its game in `PS3_GAME/PARAM.SFO`, in the same PSF format a UMD uses. Each key here is one
 of its values, under the name [RPCS3](https://github.com/RPCS3/rpcs3/blob/master/rpcs3/Loader/PSF.h) and
 [psdevwiki](https://www.psdevwiki.com/ps3/PARAM.SFO) give it.
+
+This kind describes a disc game, whose `CATEGORY` is `DG`. A PARAM.SFO of any other category, such as `HG` for a game
+installed to the console's drive, describes no disc. A producer writes no `ps3` medium from it.
 
 ## Schema
 
@@ -40,7 +43,9 @@ named for the code.
 `version` and `app_version` are kept as written, since they are compared for equality. A patch raises `app_version`.
 
 `firmware` is the version number a PS3 shows, `major.minor` with two digits after the point. `PS3_SYSTEM_VER` writes it
-as `04.4000`, and this key holds `4.40`.
+as `04.4000`, and this key holds `4.40`. The major version is the two digits before the point, without a leading zero.
+The minor version is the first two digits after it, and the last two are dropped. A value not spelled as two digits, a
+point and four digits is left out.
 
 No header numbers the discs of a set. `disc_number` and `disc_count` come from a database such as Redump's, and a
 producer writes both or neither.
@@ -68,8 +73,8 @@ producer writes both or neither.
 
 ## The save
 
-A PlayStation 3 disc keeps no save, and has no clock. Saves go to the console's drive, so `save` and `clock` are always
-absent.
+A PlayStation 3 disc keeps no save, and has no clock. Saves go to the console's drive. `save` is an empty array, and
+`clock` is always absent.
 
 ## Not carried
 
@@ -87,6 +92,7 @@ A disc whose PARAM.SFO holds data and application version `01.00` and needs syst
 ```text
 {
   0: "ps3",
+  1: [],
   8: "BLUS30001",
   9: "Example Game",
   10: "01.00",

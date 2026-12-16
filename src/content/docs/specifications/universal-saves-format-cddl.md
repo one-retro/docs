@@ -17,11 +17,15 @@ extension key is `any` and is never checked, which is deliberate rather than a g
 whatever form its catalog publishes. A decoder checks [`x.1sav.n64`](/specifications/extensions/x.1sav.n64/) against
 that key's own schema and its payload's length, which this schema leaves to it.
 
-This schema describes v0.13 exactly. An integer key it does not list fails validation, and so does a value it does not
-list in a vocabulary the spec owns: a shape, a part `kind`, a card `format`, a `binding`, a `device_kind`, an `origin`,
-an archive map's `alteration`, `battery`, credit role or relation, or a medium's memory `type`. So does a fourth element
-in the top-level array, and a `null` in place of the archive. A shipped decoder is deliberately looser. It round-trips
-each of those, since the only thing one can be is a later version's; see
+This schema describes v0.13 exactly. An integer key it does not list fails validation. So does a value it does not list
+in a vocabulary the spec owns:
+
+- A shape, a part `kind`, a card `format`, a `binding`, a `device_kind` or an `origin`.
+- An archive map's `alteration`, `battery`, credit role or relation.
+- A medium's memory `type`.
+
+A fourth element in the top-level array fails too, and so does a `null` in place of the archive. A shipped decoder is
+deliberately looser. It round-trips each of those, since the only thing one can be is a later version's; see
 [Rejecting a malformed bundle](/specifications/universal-saves-format/#rejecting-a-malformed-bundle). A schema for one
 version cannot state a rule about the next one, so that difference is expected rather than a gap.
 

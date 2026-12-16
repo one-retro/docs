@@ -1,7 +1,7 @@
 ---
 title: xbox
 description:
-  An Xbox disc's title id, title, version, disc number, regions and alternate titles, from its XBE certificate.
+  An Xbox disc's title ID, title, version, disc number, regions and alternate titles, from its XBE certificate.
 slug: specifications/media/xbox
 ---
 
@@ -22,7 +22,7 @@ here is one of them.
 
 | Key | Name                  | Type  | Notes                                                                |
 | --- | --------------------- | ----- | -------------------------------------------------------------------- |
-| 8   | `title_id`            | uint  | The title id, at $008 of the certificate. See [Title id](#title-id). |
+| 8   | `title_id`            | uint  | The title ID, at $008 of the certificate. See [Title id](#title-id). |
 | 9   | `title`               | text  | The title name, at $00C: 40 characters of UTF-16.                    |
 | 10  | `version`             | uint  | The version, at $0AC, as the certificate holds it.                   |
 | 11  | `disc_number`         | uint  | The disc number, at $0A8, as the certificate holds it.               |
@@ -33,10 +33,10 @@ here is one of them.
 
 `title_id` is a 32-bit number. Its high 16 bits are two ASCII letters naming the publisher, and its low 16 bits number
 the game. So `0x45410017` is shown as `EA-023`: `EA`, then 23 in decimal. The letters are listed on xboxdevwiki. A save
-is kept in a folder named for the title id in hexadecimal, which is what ties it to the game. The `game` map's
+is kept in a folder named for the title ID in hexadecimal, which is what ties it to the game. The `game` map's
 [`serial`](/specifications/bundle/#game-hints-map) holds the code printed on the disc, which need not be this one.
 
-`alternate_title_ids` lists the other title ids the game may read saves and content of, leaving out the certificate's
+`alternate_title_ids` lists the other title ids the game can read saves and content of, leaving out the certificate's
 unused zeros.
 
 ## Version and disc
@@ -58,8 +58,9 @@ whether a disc number counts from 0 or from 1.
 
 ## The save
 
-An Xbox disc keeps no save, and has no clock. Saves go to the console's hard disk or a memory unit, so `save` and
-`clock` are always absent.
+An Xbox disc keeps no save, and has no clock. Saves go to the console's hard disk or a memory unit. A disc's `save` is
+an empty array. A game run from the hard disk has no disc, and `save` is absent. A producer writes `save` as an empty
+array only where it read the game off a disc, and otherwise leaves it out. `clock` is always absent.
 
 ## Not carried
 

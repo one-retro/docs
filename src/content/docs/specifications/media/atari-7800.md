@@ -44,7 +44,7 @@ is `multiple`. A producer that reads them from a header writes `banksets` and `x
 | `souper`     | 4       | 12        | The Souper's.  |
 
 The older bit is a bit of bytes 53 and 54 read as one big-endian number. MAME's source comments name bits 0 and 1 for
-Activision and Absolute, but its code and the specification use bits 8 and 9.
+Activision and Absolute, but its code and the A78 specification use bits 8 and 9.
 
 `option` is the low three bits of byte 65. A board with nothing at $4000 leaves it out.
 
@@ -56,6 +56,10 @@ Activision and Absolute, but its code and the specification use bits 8 and 9.
 | `exrom`    | 4       | ROM, EXROM. SuperGame only.                           |
 | `exfix`    | 5       | ROM, EXFIX. SuperGame only.                           |
 | `exram-x2` | 6       | 32 KiB of RAM, EXRAM/X2. SuperGame only.              |
+
+Options 1 to 3 are RAM, which any board can carry, and a producer writes them whatever byte 64 holds. It writes options
+4 to 6 only where `mapper` is `supergame`, and leaves `option` out for them on any other board. It leaves `option` out
+for a 7 as well.
 
 An older header has bits for some of these too, which version 4 does not map one to one onto its own. A producer
 **SHOULD NOT** write `option` from an older header.
@@ -107,8 +111,8 @@ A 7800 cartridge keeps no save of its own, so `save` is `[]`. A game saves to a 
 | `hsc`     | 0   | The High Score Cartridge: 2 KiB a battery keeps, which the XM module also has. |
 | `savekey` | 1   | A SaveKey or an AtariVox: a 32 KiB EEPROM on a controller port.                |
 
-MAME reads byte 58 as one value, 1 for the High Score Cartridge and 2 for a SaveKey. The specification reads it as bits,
-where 3 is both. The two agree on 1 and 2.
+MAME reads byte 58 as one value, 1 for the High Score Cartridge and 2 for a SaveKey. The A78 specification reads it as
+bits, where 3 is both. The two agree on 1 and 2.
 
 ## Not carried
 

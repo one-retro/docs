@@ -97,11 +97,13 @@ export const kinds = {
       // The page's example: the North American Super Mario 64 DS.
       "super-mario-64-ds": medium("nds", {
         1: [memory("eeprom", 8192)],
+        8: "S.MARIO64DS",
         9: "ASME",
         10: "01",
         11: 0,
         12: "nds",
         13: "any",
+        15: 16777216,
       }),
       // A card with an infrared port, on flash.
       infrared: medium("nds", { 1: [memory("flash", 524288, "M45PE40")], 12: "dsi-enhanced", 16: true }),
@@ -148,8 +150,8 @@ export const kinds = {
       }),
       // A New 3DS title has a KTR code.
       "new-3ds-only": medium("3ds", { 8: "KTR-P-CAFE", 19: "exclusive" }),
-      // A card with no save device.
-      "card2-without-a-save": medium("3ds", { 1: [], 16: "card2" }),
+      // A card1 card whose NCSD names no save chip.
+      "card1-without-a-save": medium("3ds", { 1: [], 16: "card1" }),
       "region-free": medium("3ds", {
         15: ["australia", "china", "europe", "japan", "korea", "taiwan", "usa"],
         19: "enhanced",
@@ -201,7 +203,7 @@ export const kinds = {
   gc: {
     valid: {
       // The page's example: Super Smash Bros. Melee, version 1.02.
-      melee: medium("gc", { 1: [], 9: "GALE", 10: "01", 11: 1, 12: 2, 13: "ntsc-u" }),
+      melee: medium("gc", { 1: [], 9: "GALE", 10: "01", 11: 1, 12: 2, 13: "ntsc-u", 14: false }),
       // The second disc of a set, and a title in Shift JIS.
       "second-disc": medium("gc", { 8: "バイオハザード", 11: 2, 13: "ntsc-j", 14: true }),
       "no-streaming": medium("gc", { 13: "pal", 14: false }),

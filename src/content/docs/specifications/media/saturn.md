@@ -36,8 +36,8 @@ map's [`title`](/specifications/bundle/#game-hints-map).
 
 ## Areas
 
-The area symbols at $40 name where the disc may be sold. Sega abolished four of them on 1995-03-16, in technical note
-[STN-31](https://www.infochunk.com/saturn/segahtml_en/info/hon/stn31.htm), and folded each into another, but early discs
+The area symbols at $40 name where the disc can be sold. Sega abolished four of them on 1995-03-16, in technical note
+[STN-31](https://www.infochunk.com/saturn/segahtml_en/info/hon/stn31.htm), and folded each into another. Early discs
 carry them.
 
 | Value               | Symbol | Area                                                       |

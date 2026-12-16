@@ -53,6 +53,8 @@ producer **MUST NOT** read `features` off that letter alone.
 
 The header has no save type. Nintendo's save library leaves an ID string in the ROM, word-aligned, which names the chip
 it drives and the library's version. `library` is that string. A ROM that holds more than one, or none, leaves it out.
+The same string found twice counts once, while two versions of one library count as two. `SIIRTC_Vnnn`, the clock's
+library, does not count.
 
 | String          | Chip                                    | Entry in `save`               |
 | --------------- | --------------------------------------- | ----------------------------- |
@@ -71,7 +73,7 @@ The string does not settle the chip, so it does not settle `save`:
 - Some games carry no string, or one that misleads. Emulators keep tables of game codes to correct them.
 
 A producer writes `save` from the chip, from a database, or from watching the game address the EEPROM. One that has only
-the string writes a flash entry from it, and **SHOULD** leave `save` out for `SRAM_V` or `EEPROM_V`.
+the string writes a flash entry from it. Such a producer **SHOULD** leave `save` out for `SRAM_V` or `EEPROM_V`.
 
 A flash chip answers its ID command with a code naming its maker and its size, which games check. GBATEK lists those
 that occur:
@@ -85,8 +87,8 @@ that occur:
 | $1362 | Sanyo's, of 128 KiB    |
 | $09C2 | Macronix's, of 128 KiB |
 
-`part` names the chip where a producer read it off the chip. An emulator's default ID is not the cartridge's, and a
-producer **MUST NOT** write a `part` from one.
+`part` names the chip where a producer read it off the chip. An emulator's default ID is not the cartridge's. A producer
+**MUST NOT** write a `part` from one.
 
 `clock` is `s3511a` for the Seiko S-3511A a cartridge wires to its GPIO port, which
 [`x.1sav.rtc.s3511a`](/specifications/extensions/x.1sav.rtc.s3511a/) reads. Pokemon Ruby, Sapphire and Emerald have one,
@@ -112,7 +114,7 @@ and so do the Boktai games. A ROM that links `SIIRTC_Vnnn` drives one, and a dat
 
 ## Example
 
-The North American Pokemon Ruby: 16 MiB of ROM, 128 KiB of flash and a clock.
+The North American Pokemon Ruby: 16 MiB of ROM, 128 KiB of flash that `FLASH1M_V103` drives, and a clock.
 
 ```text
 {
@@ -124,5 +126,6 @@ The North American Pokemon Ruby: 16 MiB of ROM, 128 KiB of flash and a clock.
   10: "01",
   11: 0,
   12: 16777216,
+  13: "FLASH1M_V103",
 }
 ```

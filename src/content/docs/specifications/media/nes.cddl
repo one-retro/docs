@@ -11,15 +11,11 @@ medium = {
   0 => "nes",             ; kind
   ? 1 => any,             ; save  - the format's own schema checks it
   ? 2 => any,             ; clock - the format's own schema checks it
-  ? 8 => uint .le 4095,   ; mapper      - nesdev's number for it
-  ? 9 => uint .le 15,     ; submapper   - nesdev's number, under the mapper
+  (mapped // unmapped),   ; keys 8, 9, 11, 12 and 16
   ? 10 => filled-text,    ; board       - NesCartDB's name, "NES-TLROM"
-  ? 11 => uint .ge 1,     ; prg_rom     - bytes
-  ? 12 => uint,           ; chr_rom     - bytes; 0 for none
   ? 13 => uint,           ; prg_ram     - bytes no battery keeps; 0 for none
   ? 14 => uint,           ; chr_ram     - bytes no battery keeps; 0 for none
   ? 15 => uint .ge 1,     ; chr_nvram   - bytes a battery keeps
-  ? 16 => mirroring,      ; mirroring
   ? 17 => timing,         ; timing
   ? 18 => console,        ; console
   ? 19 => vs-ppu,         ; vs_ppu      - only on a Vs. System board
@@ -28,6 +24,25 @@ medium = {
   ? 22 => 1..3,           ; misc_roms
   * reverse-dns => any,
 }
+
+; A consumer needs a mapper's sizes and mirroring to run it, so a mapper comes
+; with all three. A submapper is a variant of a mapper and comes only with one.
+mapped = (
+    8 => uint .le 4095,   ; mapper      - nesdev's number for it
+  ? 9 => uint .le 15,     ; submapper   - nesdev's number, under the mapper
+    11 => prg-rom,        ; prg_rom
+    12 => chr-rom,        ; chr_rom
+    16 => mirroring,      ; mirroring
+)
+
+unmapped = (
+  ? 11 => prg-rom,        ; prg_rom
+  ? 12 => chr-rom,        ; chr_rom
+  ? 16 => mirroring,      ; mirroring
+)
+
+prg-rom = uint .ge 1      ; bytes
+chr-rom = uint            ; bytes; 0 for none
 
 mirroring = "horizontal" / "vertical" / "single-screen" / "four-screen" / "mapper"
 

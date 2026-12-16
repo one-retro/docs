@@ -53,7 +53,7 @@ $FFDA holds the old maker code. Where it reads $33, the header has an extension,
 $FFB0 hold
 the new maker code instead. `maker` is whichever one the header uses: the old code as a number, or the new as text, as
 in [`gb`](/specifications/media/gb/#licensee). $00
-means no maker, and the key is left out.
+means no maker, and a producer leaves the key out.
 
 `game_code` is four characters in an extension, `A` or `B` first and the country's letter last. Its oldest form is two
 letters padded with spaces, which are not part of it. A code starting with `Z` marks a cartridge with a slot for a

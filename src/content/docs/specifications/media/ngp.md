@@ -34,8 +34,8 @@ Color cartridge carries the same one, with a flag set. One kind covers both. Neo
 | `snk`         | `COPYRIGHT BY SNK CORPORATION`               | A game SNK made.     |
 | `third-party` | `LICENSED BY SNK CORPORATION`, after a space | A game SNK licensed. |
 
-`color` is what $23 says, and NeoPop corrects it for at least three games: Neo-Neo, the Cool Cool Jam sample and
-Dokodemo Mahjong. How `catalog` maps onto the serial on a cartridge's label is not documented.
+`color` is what $23 says. NeoPop corrects it for at least three games: Neo-Neo, the Cool Cool Jam sample and Dokodemo
+Mahjong. How `catalog` maps onto the serial on a cartridge's label is not documented.
 
 ## The save
 

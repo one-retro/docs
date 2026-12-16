@@ -31,6 +31,11 @@ the device each binary in it is built for. A game on an Arduboy FX also sits in 
 A package can carry binaries for several devices. Each is its own ROM, with hashes of its own. `device` is the one the
 `game` map's hashes are of: `Arduboy`, `ArduboyFX` or `ArduboyMini` in that binary's entry.
 
+`info.json` cannot say which binary was hashed. A producer writes the device from the entry of the binary it hashed.
+Where it cannot tell which binary that is, it writes `device` only if every binary in the package names the same device.
+It compares the names without regard to case, as ardugotools does. An FX slot's header names no device, and a slot holds
+an Arduboy game as readily as one built for the FX. A producer that reads only the slot leaves `device` out.
+
 ## The save
 
 An Arduboy keeps every game's save in the console's 1 KiB EEPROM, with no id to tell one game's from another's. An FX

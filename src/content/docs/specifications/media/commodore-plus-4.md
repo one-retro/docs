@@ -9,8 +9,8 @@ carry
 
 A Commodore 16 or Plus/4 cartridge carries a module number at $8006 and `CBM` at $8007, and no title. A dump in VICE's
 [CRT](https://vice-emu.sourceforge.io/vice_17.html) format records the hardware. Peter Schepers'
-[CRT.TXT](https://ist.uwaterloo.ca/~schepers/formats/CRT.TXT) is where the format began, and its fields of more than one
-byte are big-endian.
+[CRT.TXT](https://ist.uwaterloo.ca/~schepers/formats/CRT.TXT) is where the format began. A CRT file's fields of more
+than one byte are big-endian.
 
 ## Schema
 
@@ -27,18 +27,18 @@ byte are big-endian.
 
 `crt_type` numbers run from 0 to 4: 0 generic, 1 c264 magic cart, 2 Plus4 multi cart, 3 1MB Cartridge, 4 Speedy.
 
-`subtype` tells apart revisions of one type. A header older than version 1.1 has no such byte, and a type with one
-revision leaves the key out.
+`subtype` tells apart revisions of one type. A header older than version 1.1 has no such byte. A producer leaves
+`subtype` out for a type with one revision.
 
 ## The save
 
-No commercial cartridge keeps a save, and `save` is `[]`.
+None of these types keeps a save, and `save` is `[]`.
 
 ## Not carried
 
 - **The name** at $20, which whoever made the file typed.
 - **The header's version and length**, and the CHIP packets, whose chip type CRT.TXT calls informal.
-- **The autostart signature** on the cartridge itself.
+- **The module number and `CBM`** on the cartridge itself.
 
 ## Example
 

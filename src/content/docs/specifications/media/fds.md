@@ -52,8 +52,8 @@ $4A also occurs, with a meaning nobody has confirmed, and a producer leaves `gam
 ## The save
 
 A Famicom Disk System game saves by writing files back to its own disk. The disk is the save, and none of the types
-`save` names is a disk, so `save` is absent. The RAM adapter's memory is the console's, and none of it is kept. A disk
-has no clock.
+`save` names is a disk, so `save` is absent. The RAM adapter's memory is the console's, and keeps no save. A disk has no
+clock.
 
 A disk image that has been played holds what the game wrote. Its hash differs from the one a catalog has for the disk as
 it shipped.

@@ -24,12 +24,13 @@ start this way.
 | 9   | `year`  | text  | The four digits after `g GCE`. |
 
 Each line of the title is a height, a width, a position and its text, ended by $80, and a $00 ends the title. `title`
-holds the text of each line, in the order the header gives them.
+holds the text of each line, in the order the header gives them. A line of only spaces lays the title out on screen and
+holds none of it, so `title` skips it.
 
 Some homebrew puts `SRAM` where the year goes, which MAME reads as a cartridge with SRAM. MAME notes it does not know
-how much, and keeps none of it. A producer leaves `year` out for such a cartridge, and writes no `save` from the marker.
+how much, and keeps none of it. A producer leaves `year` out for such a cartridge, and leaves `save` out too.
 
-A Vectrex cartridge keeps no save, and `save` is `[]`.
+Any other Vectrex cartridge keeps no save, and `save` is `[]`.
 
 ## Not carried
 

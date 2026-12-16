@@ -26,17 +26,19 @@ say whether its code is ActionScript 3. The
 | 10  | `width`   | uint | The stage's width, in pixels.                                             |
 | 11  | `height`  | uint | The stage's height, in pixels.                                            |
 
-`avm` is 2 where the `FileAttributes` tag sets its ActionScript 3 flag, and 1 for every other movie. Such a movie's
-code, if it has any, is ActionScript 1 or 2. A movie with no `FileAttributes` tag is 1.
+From SWF 8 on, the specification puts `FileAttributes` first among a movie's tags. A producer looks for it there alone.
+`avm` is 2 where the first tag is `FileAttributes` and sets its ActionScript 3 flag, and 1 for every other movie. Such a
+movie's code, if it has any, is ActionScript 1 or 2. A movie whose first tag is another is 1, even where a
+`FileAttributes` tag comes later.
 
 The header gives the stage as a rectangle in twips, twenty to a pixel. `width` and `height` are its sides in pixels,
 rounded down.
 
 ## The save
 
-A Flash game saves to a local shared object, which the player keeps under the movie's domain, its path and the object's
-name. None of these is in the movie, so `save` and `clock` are always absent. A producer that knows where the movie was
-served from records it elsewhere.
+A Flash game saves to a local shared object, which Flash Player keeps under the movie's domain, its path and the
+object's name. None of these is in the movie, so `save` and `clock` are always absent. A producer that knows where the
+movie was served from records it elsewhere.
 
 ## Not carried
 

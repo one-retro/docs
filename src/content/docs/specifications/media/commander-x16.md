@@ -31,13 +31,15 @@ it, and the [X16 documentation](https://github.com/X16Community/x16-docs) descri
 
 The header gives each bank from 32 to 255 a byte: none, ROM, RAM, initialised RAM, NVRAM or initialised NVRAM. A bank is
 16 KiB, so `rom` is the count of ROM banks times 16384, and so on. Initialised RAM and NVRAM count with the rest: that
-the file carries their first contents is a fact about the file.
+the file carries their first contents is a fact about the file. The bytes run from 0 to 5 in that order. A byte above 5
+names a bank the emulator does not know. A producer counts that bank as none.
 
 ## The save
 
 The NVRAM banks keep the cartridge's save, which the emulator writes to a `.nvram` file beside the cartridge. The `.crt`
 header does not say what keeps them, so `nvram` gives their size. A producer that knows the chip also writes it as an
-entry in `save`, of `nvram`'s size. The cartridge has no clock, so `clock` is always absent.
+entry in `save`, of `nvram`'s size. One that does not leaves `save` out. The cartridge has no clock, so `clock` is
+always absent.
 
 ## Not carried
 

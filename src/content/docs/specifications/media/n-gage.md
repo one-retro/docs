@@ -8,8 +8,9 @@ slug: specifications/media/n-gage
 carry
 
 An N-Gage game is a Symbian application, sold on a memory card or installed from a SIS file. What identifies it is the
-application's UID, its third Symbian UID. A SIS file's header also gives a version, which
-[plptools](https://sources.debian.org/data/main/p/plptools/0.12-5/doc/api/SISFileHeader.html) documents.
+application's UID, its third Symbian UID. A SIS file's header also gives a version. The N-Gage's SIS files are of EPOC
+release 6: their second UID is $10003A12, and their header is 100 bytes long. Alexander Thoukydides's
+[SIS file format](https://thoukydides.github.io/riscos-psifs/sis.html) documents that header.
 
 ## Schema
 
@@ -19,10 +20,10 @@ application's UID, its third Symbian UID. A SIS file's header also gives a versi
 
 ## Keys
 
-| Key | Name      | Type | Notes                                                                       |
-| --- | --------- | ---- | --------------------------------------------------------------------------- |
-| 8   | `uid`     | uint | The application's UID3, a 32-bit number, usually shown in hexadecimal.      |
-| 9   | `version` | text | A SIS file's major version, minor version and variant, in decimal: `1.0.0`. |
+| Key | Name      | Type | Notes                                                                                            |
+| --- | --------- | ---- | ------------------------------------------------------------------------------------------------ |
+| 8   | `uid`     | uint | The application's UID3, a 32-bit number, usually shown in hexadecimal.                           |
+| 9   | `version` | text | A SIS file's major version, minor version and variant, at $28, $2A and $2C, in decimal: `1.0.0`. |
 
 A game sold on a memory card comes with no SIS file, and has no `version`.
 

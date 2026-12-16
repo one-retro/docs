@@ -16,6 +16,9 @@ const ZELDA = {
   18: "nes",
 };
 
+// NROM-256: 32 KiB of PRG ROM, 8 KiB of CHR ROM, wired for vertical mirroring.
+const NROM = { 11: 32768, 12: 8192, 16: "vertical" };
+
 // The North American Pokemon Crystal: an MBC3 with a clock.
 const CRYSTAL = {
   1: [memory("sram", 32768)],
@@ -36,22 +39,45 @@ export const kinds = {
     valid: {
       // The page's example.
       zelda: medium("nes", ZELDA),
-      // A mapper and nothing else is enough.
-      "mapper-only": medium("nes", { 8: 4 }),
+      // A mapper with its sizes and mirroring is enough.
+      "mapper-and-what-it-needs": medium("nes", { 8: 4, 11: 262144, 12: 131072, 16: "mapper" }),
+      // Sizes alone, from a producer with no mapper to give.
+      "sizes-without-a-mapper": medium("nes", { 11: 131072, 12: 0, 14: 8192 }),
       // Bandai's LZ93D50 with a 24C02, which NES 2.0 counts as PRG-NVRAM.
-      "eeprom-board": medium("nes", { 1: [memory("eeprom", 256, "24C02")], 8: 16, 9: 5, 11: 262144, 12: 262144 }),
+      "eeprom-board": medium("nes", {
+        1: [memory("eeprom", 256, "24C02")],
+        8: 16,
+        9: 5,
+        11: 262144,
+        12: 262144,
+        16: "mapper",
+      }),
       // A Vs. System board names its PPU and its hardware.
-      "vs-system": medium("nes", { 8: 99, 11: 32768, 12: 8192, 18: "vs-system", 19: "rp2c04-0001", 20: "unisystem" }),
+      "vs-system": medium("nes", {
+        8: 99,
+        11: 32768,
+        12: 8192,
+        16: "four-screen",
+        18: "vs-system",
+        19: "rp2c04-0001",
+        20: "unisystem",
+      }),
       // The 12-bit ceiling, and the largest submapper.
-      "largest-numbers": medium("nes", { 8: 4095, 9: 15 }),
+      "largest-numbers": medium("nes", { 8: 4095, 9: 15, ...NROM }),
       // A PlayChoice-10 board's instruction ROM, and a Zapper in the port.
-      "misc-rom-and-zapper": medium("nes", { 8: 0, 18: "playchoice-10", 21: 8, 22: 1 }),
-      "extension-key": medium("nes", { 8: 0, "x.example.note": "dumped twice" }),
+      "misc-rom-and-zapper": medium("nes", { 8: 0, ...NROM, 18: "playchoice-10", 21: 8, 22: 1 }),
+      "extension-key": medium("nes", { 8: 0, ...NROM, "x.example.note": "dumped twice" }),
     },
     invalid: {
-      "mapper-past-12-bits": medium("nes", { 8: 4096 }),
-      "submapper-past-4-bits": medium("nes", { 8: 1, 9: 16 }),
-      "mapper-as-text": medium("nes", { 8: "MMC1" }),
+      "mapper-past-12-bits": medium("nes", { 8: 4096, ...NROM }),
+      "submapper-past-4-bits": medium("nes", { 8: 1, 9: 16, ...NROM }),
+      "mapper-as-text": medium("nes", { 8: "MMC1", ...NROM }),
+      // A mapper comes with its sizes and mirroring, and a submapper with a mapper.
+      "mapper-alone": medium("nes", { 8: 4 }),
+      "mapper-without-prg-rom": medium("nes", { 8: 0, 12: 8192, 16: "vertical" }),
+      "mapper-without-chr-rom": medium("nes", { 8: 0, 11: 32768, 16: "vertical" }),
+      "mapper-without-mirroring": medium("nes", { 8: 0, 11: 32768, 12: 8192 }),
+      "submapper-without-a-mapper": medium("nes", { 9: 1, ...NROM }),
       "prg-rom-of-nothing": medium("nes", { 11: 0 }),
       "chr-nvram-of-nothing": medium("nes", { 15: 0 }),
       "mirroring-unknown": medium("nes", { 16: "diagonal" }),
@@ -227,6 +253,7 @@ export const kinds = {
         10: "01",
         11: 0,
         12: 16777216,
+        13: "FLASH1M_V103",
       }),
       // FRAM where the library says SRAM, read off the chip.
       "fram-from-the-chip": medium("gba", {

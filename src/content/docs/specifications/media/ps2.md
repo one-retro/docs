@@ -41,16 +41,24 @@ its grammar.
 console checks its region against the logo in the disc's first sectors, which holds no field to read, so this kind has
 no region.
 
-`disc` is a fact of the disc rather than of SYSTEM.CNF. A dual-layer DVD is `dvd-9`. A producer rebuilding an image
-needs it, and its layer break, which this kind does not carry.
+`disc` is a fact of the disc rather than of SYSTEM.CNF. A dual-layer DVD is `dvd-9`. A tool rebuilding an image needs
+it, and its layer break, which this kind does not carry.
+
+An image's user data shows `disc` only in part. The primary volume descriptor at sector 16 gives the volume's size in
+sectors. A second descriptor where that volume ends starts a second layer, as PCSX2 finds a layer break. The disc is
+then `dvd-9`. A volume over 2,298,496 sectors, more than one layer holds, is `dvd-9` too. A volume over 450,000 sectors,
+more than a CD's addresses reach, is on a DVD. Where the user data runs to its end with no second descriptor after it,
+that DVD is `dvd-5`. A CD and a DVD of 450,000 sectors or fewer hold user data alike, so the user data never shows a
+`cd`. Where the user data does not show `disc`, a producer writes it only from a database or the drive, and otherwise
+leaves it out.
 
 No header numbers the discs of a set. `disc_number` and `disc_count` come from a database such as Redump's, and a
 producer writes both or neither.
 
 ## The save
 
-A PlayStation 2 disc keeps no save, and has no clock. Saves go to a [memory card](/specifications/memory-cards/), so
-`save` and `clock` are always absent.
+A PlayStation 2 disc keeps no save, and has no clock. Saves go to a [memory card](/specifications/memory-cards/). `save`
+is an empty array, and `clock` is always absent.
 
 ## Not carried
 
@@ -64,6 +72,7 @@ A North American DVD whose SYSTEM.CNF reads `BOOT2 = cdrom0:\SLUS_200.62;1`, `VE
 ```text
 {
   0: "ps2",
+  1: [],
   8: "SLUS_200.62",
   9: "1.00",
   10: "ntsc",

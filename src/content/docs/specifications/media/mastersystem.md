@@ -4,14 +4,15 @@ description: A Master System or Game Gear cartridge's TMR SEGA header, its homeb
 slug: specifications/media/mastersystem
 ---
 
-**Systems:** `mastersystem`, `sega-gg` · **Read from:** the TMR SEGA header at
-$7FF0, the SDSC or Codemasters header
-at $7FE0, the board · **Status:** normative schema, optional to carry
+**Systems:** `mastersystem`, `sega-gg` · **Read from:** the TMR SEGA header at $7FF0, the SDSC or Codemasters header
+before it, the board · **Status:** normative schema, optional to carry
 
 A Master System cartridge and a Game Gear cartridge carry the same
-[TMR SEGA header](https://www.smspower.org/Development/ROMHeader), at $7FF0. Every retail Game Gear cartridge has one,
-as do most export Master System games. Some Japanese Master System games have none. Homebrew can put an
-[SDSC header](https://www.smspower.org/Development/SDSCHeader) in the 16 bytes before it, and Codemasters put a
+[TMR SEGA header](https://www.smspower.org/Development/ROMHeader), at
+$7FF0. Every retail Game Gear cartridge has one, as do
+most export Master System games. Some Japanese Master System games have none. SMS Power allows the header at $3FF0
+or $1FF0 too, though known software uses only $7FF0. A producer looks at $7FF0, then $3FF0, then $1FF0. Homebrew can put
+an [SDSC header](https://www.smspower.org/Development/SDSCHeader) in the 16 bytes before it, and Codemasters put a
 [header of their own](https://www.smspower.org/Development/CodemastersHeader) there. One kind covers both consoles. An
 SG-1000 cartridge has no header, and no kind.
 
@@ -53,19 +54,18 @@ $7FFC and $7FFD hold four BCD digits of the product code, little-endian. The hig
 | `gg-export`        | $6              | A Game Gear game for outside Japan.     |
 | `gg-international` | $7              | A Game Gear game for everywhere.        |
 
-Only the export Master System BIOS checks the region, and nothing in the header tells NTSC from PAL. A cartridge with no
-TMR SEGA header leaves `product_code`, `version` and `region` out.
+Only the export Master System BIOS checks the region. Nothing in the header tells NTSC from PAL. A cartridge with no TMR
+SEGA header leaves `product_code`, `version` and `region` out.
 
 ## SDSC and Codemasters
 
-An SDSC header starts with `SDSC` at
-$7FE0. Its name, author and description are pointers to NUL-terminated UTF-8
-strings, and $FFFF or $0000 means there is
-none. Its version is a BCD major and a BCD minor byte, and its date a BCD day, month and two-byte year.
+An SDSC header fills the 16 bytes before the TMR SEGA header, wherever that is, and starts with `SDSC`. Its name, author
+and description are pointers to NUL-terminated UTF-8 strings, and $FFFF or $0000 means there is none. Its version is a
+BCD major and a BCD minor byte, and its date a BCD day, month and two-byte year.
 
-A Codemasters header has no signature. A producer recognises it by its checksum and inverse checksum, which sum to
-$10000. It takes `date` from the header's BCD build day, month and two-digit year, read as 19xx. The hour and minute
-beside them are not carried.
+A Codemasters header sits at $7FE0, before a TMR SEGA header at $7FF0, and has no signature. A producer recognises it by
+its checksum and inverse checksum, which sum to $10000. It takes `date` from the header's BCD build day, month and
+two-digit year, read as 19xx. The hour and minute beside them are not carried.
 
 ## Mapper
 
@@ -82,11 +82,11 @@ No header names the mapper. A producer writes it from the board or from a databa
 | `nemesis`     | The Korean Nemesis board.                              |
 | `janggun`     | The Korean Janggun board.                              |
 
-The Codemasters header hints at the Codemasters mapper, since that mapper is why the BIOS checksum fails, but it is not
-proof of it.
+The Codemasters header hints at the Codemasters mapper, since that mapper is why the BIOS checksum fails. The header is
+not proof of it.
 
-`rom` is the ROM's real size. The low four bits of $7FFF give a size code that often understates it, and a producer
-**SHOULD NOT** write `rom` from that code.
+`rom` is the ROM's real size. The low four bits of $7FFF give a size code that often understates it. A producer **SHOULD
+NOT** write `rom` from that code.
 
 ## Peripherals
 

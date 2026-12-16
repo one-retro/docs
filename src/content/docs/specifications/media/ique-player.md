@@ -8,7 +8,7 @@ slug: specifications/media/ique-player
 **Status:** normative schema, optional to carry
 
 An iQue Player game is an encrypted N64 ROM on the console's iQue Card, with a ticket beside it. The ticket begins with
-the content metadata, the [CMD](https://iquebrew.org/index.php?title=CMD). Its first part says which save chips the
+the content metadata, the [CMD](https://iquebrew.org/index.php?title=CMD). Its first section says which save chips the
 console's secure kernel gives the game, and how large they are. The kernel emulates exactly those, so the sizes are the
 truth. Once decrypted, the game starts with an ordinary [N64 header](/specifications/media/n64/).
 
@@ -31,7 +31,17 @@ truth. Once decrypted, the game starts with an ordinary [N64 header](/specificat
 `content_id` is seven decimal digits: two for the genre, two for the title, one for the type and two for the version.
 The type is 1 for a game. Super Mario 64 is `1101104`. The console names a game's files by it, written in hexadecimal.
 
-`game_code` needs the game decrypted. The rest of the CMD does not.
+The CMD's description starts at $48 with a thumbnail and a title image, whose lengths are at $44 and
+$46. The title and
+the ISBN follow them. The title ends at the first $00, or at a UTF-8 byte order mark, $EF $BB
+$BF, where one comes
+first. Dongwu Senlin ends its title with the mark. The title is GB2312. The ISBN runs from after the title's end up to the next $00.
+Where nothing is there, the game has no ISBN, and a producer leaves `isbn` out. iquebrew does not say where the title
+ends. This is
+[rom-properties'](https://github.com/GerbilSoft/rom-properties/blob/master/src/libromdata/Console/iQuePlayer.cpp)
+reading.
+
+`game_code` needs the game decrypted. The other keys do not.
 
 ## The save
 
@@ -46,7 +56,7 @@ the chips an N64 cartridge has, so each entry is one [`x.1sav.n64`](/specificati
 | SRAM $8000   | `{ 0: "sram", 1: 32768 }`   | `sram-256k`  |
 
 A CMD that asks for none has an empty `save`. Where a save part's `x.1sav.n64` and `save` disagree, the part's key
-governs how its payload is read.
+governs how a consumer reads its payload.
 
 A Controller Pak the CMD asks for is emulated too, at 32 KiB. It is not in `save`, because a real one is not part of a
 cartridge either. `controller_paks` says which ports have one.

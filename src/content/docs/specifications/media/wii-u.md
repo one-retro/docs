@@ -9,8 +9,12 @@ carry
 
 A Wii U title describes itself in `meta/meta.xml`, an XML file [WiiUBrew](https://wiiubrew.org/wiki/Meta.xml) documents.
 It sits in the game partition of a disc and in an installed title alike. A disc is encrypted with a key of its own that
-the image does not hold. A producer needs the disc decrypted to read the file. It is still a fact about the release.
-Numbers the file gives in hexadecimal are read as numbers.
+the image does not hold. A producer needs the disc decrypted to read the file. What the file says is still a fact about
+the release. Numbers the file gives in hexadecimal are read as numbers.
+
+The file's root element is `menu`. WiiUBrew notes that a few titles carry an exact copy of their `app.xml` in its place,
+whose root element is `app`. A producer reads either root the same way, and leaves out each key whose element is
+missing.
 
 ## Schema
 
@@ -35,8 +39,8 @@ Numbers the file gives in hexadecimal are read as numbers.
 | 18  | `accessories`       | array | The controllers the title supports beyond the GamePad. See [Accessories](#accessories). |
 
 `product_code` is `WUP`, a letter for the kind of release, and four characters ending in the locale. The `game` map's
-[`serial`](/specifications/bundle/#game-hints-map) holds the same code. A file that carries the placeholder `WUP-P-ABCD`
-leaves the key out.
+[`serial`](/specifications/bundle/#game-hints-map) holds the same code. Where the file carries the placeholder
+`WUP-P-ABCD`, a producer leaves the key out.
 
 An update's file carries the base title's `title_id`, not its own.
 
@@ -66,7 +70,7 @@ out.
 | $20 | `korea`     |
 | $40 | `taiwan`    |
 
-A title for every region sets $FFFFFFFF, and lists all seven. WiiUBrew marks $08 as no longer used.
+A title for every region sets $FFFFFFFF, and its `regions` lists all seven. WiiUBrew marks $08 as no longer used.
 
 ## Accessories
 
@@ -83,7 +87,9 @@ Each is listed where its element is 1. `ext_dev_etc` names a device by text of i
 ## The save
 
 A Wii U game keeps its saves in the console's storage, never on its disc. A disc's `save` is an empty array. A title
-from the eShop has no disc, and `save` is absent. Every Wii U has a clock of its own, so `clock` is always absent.
+from the eShop has no disc, and `save` is absent. Neither `meta.xml` nor the TMD says which of the two a title is. A
+producer writes `save` as an empty array only where it read the title off a disc, and otherwise leaves it out. Every Wii
+U has a clock of its own, so `clock` is always absent.
 
 The console makes save data the size `common_save_size` and `account_save_size` give: one area every account shares, and
 one for each account that plays.

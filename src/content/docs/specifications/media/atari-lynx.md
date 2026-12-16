@@ -28,7 +28,8 @@ little-endian.
 | 11  | `audin`    | bool | Whether the AUDIN pin selects banks, as on 1 MiB cartridges: bit 0 of byte 59. |
 
 A bank is 256 pages, and bytes 4 and 6 give each bank's page size: 256, 512, 1024 or 2048 bytes. A bank of 64 KiB, 128
-KiB, 256 KiB or 512 KiB follows. A page size of 0 means the cartridge has no such bank, and the key is left out.
+KiB, 256 KiB or 512 KiB follows. A page size of 0 means the cartridge has no such bank. A producer leaves that bank's
+key out.
 
 ## Rotation
 
@@ -51,14 +52,18 @@ The low three bits of byte 60 name the cartridge's EEPROM, which is `eeprom` in 
 | 5       | 93C86 | 2048 |
 
 Bit 7 set means the EEPROM is organised as bytes, and `width` is 8. Clear, it is organised as 16-bit words, and `width`
-is 16. The two give the saved image a different byte order, so `width` is always written. Bit 6 says a flash cartridge
-keeps the save in a file instead, which describes that cartridge, not the release.
+is 16. The two give the saved image a different byte order, so a producer always writes `width`. Bit 6 says a flash
+cartridge keeps the save in a file instead, which describes that cartridge, not the release.
 
 No Atari or Epyx release had an EEPROM. Later releases and homebrew do.
 
 Bytes 59 and 60 were spare in the first LNX files, and a 0 there does not mean the cartridge has neither. A producer
 **SHOULD NOT** write `save` as `[]`, or `audin` as false, from such a header alone. Handy keeps a database for dumps
 that carry no header.
+
+A byte 60 other than 0 shows a header that knows both bytes. From the header alone, a producer writes `audin` as false
+only where byte 60 is not 0. It writes `save` only where the low three bits of byte 60 name an EEPROM in the table
+above. Where they name none, it leaves `save` out, whatever the byte's other bits hold.
 
 ## Not carried
 

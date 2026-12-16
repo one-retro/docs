@@ -38,11 +38,15 @@ a GameCube disc. `title` is decoded as it is there: Shift JIS where `region` is 
 `title_id`'s high 32 bits are $00010000 on most discs, and $00010004 on a disc that installs a channel. Its low 32 bits
 are the four characters of `game_code`.
 
+The system version at $184 is the IOS's own title ID. Its high 32 bits are $00000001, for a system title. A producer
+does not read them. `ios` is the low 32 bits, which number the IOS. Where they hold more than 255, a producer leaves
+`ios` out.
+
 ## Region
 
-The System Menu refuses a disc whose region at $4E000 is not the console's. It holds 0 for `ntsc-j`, which takes in
-Taiwan, 1 for `ntsc-u`, 2 for `pal` and 4 for `ntsc-k`. Dolphin and the TMD also read 3 as region-free, which wiibrew's
-table of the region block does not list. A producer leaves `region` out for 3.
+The System Menu refuses a disc whose region at $4E000 is not the console's. $4E000 holds 0 for `ntsc-j`, which takes in
+Taiwan, 1 for `ntsc-u`, 2 for `pal` and 4 for `ntsc-k`. Dolphin reads 3 as region-free, as a TMD's region field does.
+wiibrew's table of the region block does not list 3. A producer leaves `region` out for 3.
 
 ## The save
 

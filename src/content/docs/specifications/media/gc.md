@@ -42,8 +42,8 @@ in [`x.1sav.dirent.gc-mc`](/specifications/extensions/x.1sav.dirent.gc-mc/).
 $458 holds 0 for `ntsc-j`, which takes in Taiwan and Korea, 1 for `ntsc-u` and 2 for `pal`. Where it holds 3, which
 Dolphin reads as region-free or unknown, a producer leaves `region` out.
 
-The country letter in `game_code` is narrower, and sources disagree on some letters. `E` is the United States, except on
-a Korean release, whose version is $30 or more. `game_code` keeps the letter whichever way it reads.
+The country letter in `game_code` is narrower. Sources disagree on some letters. `E` is the United States, except on a
+Korean release, whose version is $30 or more. `game_code` keeps the letter whichever way it reads.
 
 ## The save
 
@@ -69,5 +69,6 @@ The North American Super Smash Bros. Melee, version 1.02.
   11: 1,
   12: 2,
   13: "ntsc-u",
+  14: false,
 }
 ```

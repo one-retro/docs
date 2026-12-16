@@ -29,7 +29,7 @@ space. The ROM mirrors up to there, so the header is 0x220 bytes from the end of
 
 ## The save
 
-A game pak may have RAM at $06000000, and a battery keeps it on every commercial pak that has any. The header says
+A game pak can have RAM at $06000000, and a battery keeps it on every commercial pak that has any. The header says
 neither whether there is RAM nor how much. A producer writes `save` from the pak in hand or a database, and leaves it
 out otherwise. A pak has no clock.
 
@@ -40,7 +40,8 @@ out otherwise. A pak has no clock.
 
 ## Example
 
-A pak of 2 MiB, with no RAM, in its first version.
+A pak of 2 MiB in its first version. `save` comes from the pak in hand, which has no RAM, and not from the header. The
+header and the dump's size give the other keys.
 
 ```text
 {

@@ -11,7 +11,7 @@ A Mega Drive cartridge carries its header at $100 to $1FF, as [plutiedev](https:
 it. A 32X cartridge and a Pico cartridge carry the same one, with their own system type. One kind covers the three. A
 Mega-CD disc carries one too, and is [`sega-cd`](/specifications/media/sega-cd/).
 
-Numbers in the header are big-endian. Text is ASCII padded with spaces, and the domestic title may be Shift JIS.
+Numbers in the header are big-endian. Text is ASCII padded with spaces, and the domestic title can be Shift JIS.
 
 ## Schema
 
@@ -40,9 +40,15 @@ Numbers in the header are big-endian. Text is ASCII padded with spaces, and the 
 
 ## Identity
 
-The copyright line at $110 reads `(C)XXXX YYYY.MMM`: four characters of maker, a year and a three-letter month. Other
-strings occur in the maker's place, and `maker` holds what is there, without its padding. Sega's licensee codes, the
-`T-xx` here, are the same numbers that start a licensee's product numbers and appear in a Saturn disc's maker ID.
+The copyright line at $110 reads `(C)XXXX YYYY.MMM`: a maker, a year and a three-letter month. The layout gives the
+maker four characters, but licensees wrote longer ones. `maker` is the text after `(C)`, up to the first space or the
+start of a four-digit year and a `.`, whichever comes first. `(C)T-1451994.DEC` gives `T-145`, and `(C)KONAMI 1994`
+gives `KONAMI`. A line that does not open with `(C)`, or holds nothing before that point, leaves `maker` out. Sega's
+licensee codes, the `T-xx` here, are the same numbers that start a licensee's product numbers and appear in a Saturn
+disc's maker ID.
+
+`date` takes the year from $118 and the month from $11D. Where a longer maker pushes them out of place, a producer
+leaves `date` out.
 
 The serial at $180 reads `TT NNNNNNNN-RR`. `TT` is the type, `NNNNNNNN` the product number, and `RR` the revision. The
 product number's spacing varies, and `product_number` is its characters without the spaces at either end. The `game`
@@ -63,6 +69,7 @@ names, in the terms of the console's own version register.
 
 `E` is both a letter and a hex digit. A producer reads it as the letter, as plutiedev, Genesis Plus GX and ares do. A
 producer reads the spelled-out forms some games use, such as `JAPAN`, `EUROPE` or `USA`, as the letters they stand for.
+A producer leaves `regions` out where the field holds any other character, even beside letters it knows.
 
 `regions` is what the header declares, and the header is often wrong. A game that names a region it does not run in
 still names it here. Where the cartridge locks out a console, that lock is in the game's code, not in this key.
@@ -128,7 +135,7 @@ Retail SRAM is usually `$F8 $20`: kept, on odd bytes. Its size is `(end - start 
 `end - start + 1` on both. A block that keeps its contents gives a `save` entry, and `lanes` says which bytes it sits
 on. An EEPROM on neither has no `lanes`.
 
-The block is what the developer typed, not what is on the board, and emulators keep tables of where it is wrong:
+The block is what the developer typed, not what is on the board. Emulators keep tables of where it is wrong:
 
 - It declares more than the chip holds. Electronic Arts' headers declare 32 KiB for 8 KiB chips.
 - It is absent from a cartridge that has memory, as on PGA Tour Golf and Buck Rogers.

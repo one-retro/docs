@@ -27,8 +27,16 @@ A TIC-80 cartridge keeps no metadata in a chunk of its own. It keeps it as
 | 11  | `version`     | text | The `version` tag. |
 | 12  | `saveid`      | text | The `saveid` tag.  |
 
-Each value is the tag's text after its colon, with the spaces around it removed. A cartridge without a tag leaves its
-key out.
+Each value is the tag's text after its colon, with the spaces around it removed. A producer leaves out the key of a tag
+the cartridge does not have.
+
+A producer finds a tag as TIC-80's `tic_tool_metatag` does. The tag is the first place in the code that holds the
+comment marker, a space, the tag's name and a colon. That place can be inside a string. The comment marker is that of
+the language the cartridge's `LANG` chunk or `script` tag names, or Lua's `--`. A producer finds `saveid` by `saveid:`
+alone, with no marker before it. The value runs to the end of that line. A tag with no line feed after it is absent.
+
+A producer writes each value whole. TIC-80 reads no more than 127 bytes of a tag, and keys the memory by the first 63
+bytes of `saveid`.
 
 ## The save
 

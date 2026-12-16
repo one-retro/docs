@@ -869,7 +869,15 @@ export const valid = {
     [part({ path: ["eeprom"], payload: pattern(128, 61) })],
   ),
   "game-medium-saves-nothing": bundle(
-    map({ 0: "state", 1: "nes", 2: map({ 4: "Super Mario Bros.", 6: map({ 0: "nes", 1: [], 8: 0 }) }), 3: MESEN }),
+    map({
+      0: "state",
+      1: "nes",
+      2: map({
+        4: "Super Mario Bros.",
+        6: map({ 0: "nes", 1: [], 8: 0, 11: 32768, 12: 8192, 16: "vertical" }),
+      }),
+      3: MESEN,
+    }),
     [statePart()],
   ),
 
@@ -2262,16 +2270,18 @@ export const roundTrip = {
   "archive-relation-unknown": archived(map({ 9: map({ "part-of": contentHashes(gbSave) }) })),
   "archive-unknown-integer-key": archived(map({ 12: "later" })),
 
-  // An element a later version adds to the top-level array, after an archive
-  // and after none. Every element past the parts is optional, so one left out
-  // before a later one is `null`. A decoder carries both and reads the second as
-  // a bundle with no archive.
+  // An element a later version adds to the top-level array, after an archive.
+  // A decoder carries it and writes it back.
   "top-level-element-unknown": new Tag(BUNDLE_TAG, [
     map({ 0: "save", 1: "gb" }),
     [part()],
     map({ 6: "unaltered" }),
     "later",
   ]),
+
+  // The same after no archive. Every element past the parts is optional, so
+  // one left out before a later one is `null`. A decoder carries it, and reads
+  // the bundle as one with no archive.
   "top-level-element-after-no-archive": new Tag(BUNDLE_TAG, [map({ 0: "save", 1: "gb" }), [part()], null, "later"]),
 
   // A medium's keys 3 to 7 are kept for ones every kind will share, so a later

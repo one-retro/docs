@@ -20,8 +20,8 @@ own.
 ## The save
 
 A commercial cartridge has a 93C46 serial EEPROM of 128 bytes, used as 64 16-bit words:
-`{ 0: "eeprom", 1: 128, 2: "93C46", 3: 16 }`. Some homebrew uses a larger Microwire part, up to the 2 KiB of a 93LC86,
-and a producer writes the part the database gives.
+`{ 0: "eeprom", 1: 128, 2: "93C46", 3: 16 }`. Some homebrew uses a larger Microwire chip, up to the 2 KiB of a 93LC86. A
+producer writes the `part` the database gives.
 
 The Jaguar CD's Memory Track is a cartridge of 128 KiB of flash that every CD game shares. It is not a game's medium.
 
@@ -31,6 +31,8 @@ The Jaguar CD's Memory Track is a cartridge of 128 KiB of flash that every CD ga
 - **The ROM's bus setting** at $800400 and **the entry point** at $800404.
 
 ## Example
+
+A commercial cartridge.
 
 ```text
 {

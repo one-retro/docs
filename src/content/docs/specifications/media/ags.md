@@ -32,6 +32,16 @@ its Windows executable, signed `Adventure Creator Game File v2`. The engine's
 
 `unique_id` is a signed 32-bit number, as the data stores it.
 
+`title`, `guid`, `save_folder` and `save_extension` come from fixed fields, each read up to its first NUL. The text is
+UTF-8 where option 49, `OPT_GAMETEXTENCODING`, reads 65001. Otherwise it is in a code page the data does not name. A
+producer then writes the key only where the text is printable ASCII.
+
+From AGS 3.6.1, a name longer than its field fills the field with no NUL. The data keeps the whole name in an extension,
+`v361_objnames`, further on. A producer that does not read the extension leaves out a key whose field has no NUL.
+
+AGS 4 lays out its settings differently. A producer that does not read that layout writes none of these keys for an AGS
+4 game.
+
 ## The save
 
 An AGS save is a file the engine writes into `save_folder`, so `save` and `clock` are always absent. The save's own

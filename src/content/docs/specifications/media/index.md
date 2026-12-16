@@ -45,7 +45,7 @@ header holds what that header holds, as a product code or a version does. Any ot
 | 2   | `clock` | text  | The medium's own real-time clock, named as below.                                                       |
 
 Keys 1 and 2 mean the same in every kind, so a consumer can read them without knowing the kind. Keys 3 to 7 are kept for
-others that will. A kind numbers its own keys from 8, and its page and schema define them.
+later keys that mean the same in every kind. A kind numbers its own keys from 8, and its page and schema define them.
 
 `medium` also takes [extension keys](/specifications/universal-saves-format/#extensions). A consumer **MUST** round-trip
 unchanged a `medium` of a kind it does not know. It **MAY** still read that medium's `save` and `clock`.
@@ -64,7 +64,7 @@ Each entry is a map:
 
 The types:
 
-- `sram` is static RAM a battery keeps. RAM with no battery keeps no save and is not an entry. A kind's page may still
+- `sram` is static RAM a battery keeps. RAM with no battery keeps no save and is not an entry. A kind's page can still
   give its size under a key of its own.
 - `fram` is ferroelectric RAM, which needs no battery.
 - `eeprom` is an EEPROM, serial or parallel.
@@ -80,7 +80,8 @@ is. That part's `path` ends with it. A kind's page says where the name comes fro
 
 Most media have one entry. Where there are more, they are in the order the kind's page gives. An empty array says the
 medium keeps no save; an absent key says nothing either way. A kind whose media never keep a save, such as a disc, says
-so on its page, and its `save` is always absent.
+so on its page. Its `save` is then an empty array. Where a game has no physical medium, such as a download or a file an
+engine runs, `save` is absent.
 
 `save` describes the medium, not this bundle. A save part's payload holds what was in that memory, laid out as the
 [part](/specifications/saves/) says, and need not match an entry byte for byte.
@@ -105,6 +106,9 @@ These rules hold for every kind's keys:
 - Text is decoded from the header's character set into Unicode. The padding the header uses at its end, such as spaces,
   NULs or `$FF` bytes, is removed. A field that holds only padding is left out. A code, such as a game code or a maker
   code, keeps every character the header gives it.
+- Shift JIS is read as the [Encoding Standard](https://encoding.spec.whatwg.org/#shift_jis) reads it, so
+  $5C is `\` and $7E is `~`. GB2312 is read as GBK, which holds it. A field that does not decode, or that decodes to a
+  control character or a private-use one, is left out.
 - A date is a year, a year and month, or a full date, as text: `"1994"`, `"1994-11"`, `"1994-11-22"`.
 - A flag is a boolean. A kind's page says whether one that is false is written or left out.
 
@@ -204,13 +208,13 @@ kind where one of them turns out to carry more.
   `arcadia-2001`, `creativision`, `apf-m1000`, `adventure-vision`, `bandai-super-vision-8000`, `cassette-vision`,
   `casio-pv-1000`, `my-vision`, `interton-vc-4000`, `hartung-game-master`, `game-king`, `socrates`, `tv-boy`,
   `amstrad-gx4000`.
-- **No medium of their own: the games are built in:** `game-and-watch`, `c64-dtv`.
+- **No medium of their own, because the games are built in:** `game-and-watch`, `c64-dtv`.
 - **Only a name, which the `game` map's `title` holds, or a code its `serial` holds:** `pcenginecd`, `visual-memory`,
   `pocketstation`, `3do`, `amiga-cd32`, `cdtv`, `uxn`, `puzzlescript`, `mugen`.
 - **An id a catalog assigns, which goes in the `game` map's `game_id`:** `scummvm`.
-- **What would identify the release is out of reach: encrypted, confidential, or not documented well enough to
-  specify:** `xbox-one`, `xbox-series`, `zeebo`, `switch-2`, `sega-ai`, `sega-beena`, `mega-ld`, `pc-engine-ld`,
-  `playdia`, `nuon`, `hyperscan`, `gp32`, `super-cassette-vision`, `leapster`.
+- **What would identify the release is encrypted, confidential, or not documented well enough to specify:** `xbox-one`,
+  `xbox-series`, `zeebo`, `switch-2`, `sega-ai`, `sega-beena`, `mega-ld`, `pc-engine-ld`, `playdia`, `nuon`,
+  `hyperscan`, `gp32`, `super-cassette-vision`, `leapster`.
 - **Executables or discs that carry no facts about the release:** `gizmondo`, `gp2x`, `pippin`, `atari-jaguar-cd`,
   `game-wave`, `v-flash`.
 - **Software on tape or disk, whose images hold file names rather than facts about a release:** `amstrad-cpc`,

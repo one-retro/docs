@@ -32,10 +32,16 @@ Most boards keep no save, and `save` is `[]`. A few have memory that a battery k
 it:
 
 - A Telelink II (78) or a Pronto (79) has 256 4-bit cells: `{ 0: "sram", 1: 256, 3: 4 }`.
-- A Ram-Cart 64K (94) or a SiDiCar (103) has RAM a battery keeps.
-- A Corina (84, 85) has an 8 KiB EEPROM.
+- A Ram-Cart 64K (94) has 64 KiB of RAM a battery keeps: `{ 0: "sram", 1: 65536 }`.
+- A SiDiCar (103) has 32 KiB of RAM a battery keeps: `{ 0: "sram", 1: 32768 }`.
+- A Corina (84, 85) has an 8 KiB EEPROM: `{ 0: "eeprom", 1: 8192 }`. A Corina of type 85 has 512 KiB of SRAM as well,
+  which cart.txt does not say a battery keeps. A producer leaves that SRAM out of `save`.
 
-A flash board keeps a save only where the game rewrites its own flash, which the type does not say.
+cart.txt gives these sizes. The larger Ram-Carts, 95 to 102, hold 128 KiB to 32 MiB, and this page does not size their
+save. A producer leaves `save` out for them.
+
+A flash board keeps a save only where the game rewrites its own flash, which the type does not say. A producer leaves
+`save` out for one.
 
 ## Not carried
 
@@ -43,6 +49,8 @@ A flash board keeps a save only where the game rewrites its own flash, which the
 - **The trailer's vectors and flags**, which say how the computer boots.
 
 ## Example
+
+A standard 8 KiB cartridge.
 
 ```text
 {

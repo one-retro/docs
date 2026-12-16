@@ -46,9 +46,13 @@ A few mappers carry SRAM a battery keeps, and the name says how much. Each is on
 | `KoeiSRAM8`    | 8192  |
 | `KoeiSRAM32`   | 32768 |
 
-`Wizardry` has SRAM too, of a size its name does not give. Every other mapper keeps no save, and `save` is `[]`.
+`Wizardry` has SRAM too, of a size its name does not give. A producer leaves `save` out for it. Every other mapper keeps
+no save, and `save` is `[]`.
 
-Panasonic's FM-PAC and PAC, and Konami's Game Master 2, keep 8 KiB a battery keeps for other games' saves. That memory
+`save` follows from the mapper, and no header holds the mapper. A producer that knows no mapper leaves `save` out, as
+well as `mapper`.
+
+Panasonic's FM-PAC and PAC, and Konami's Game Master 2, have 8 KiB a battery keeps for other games' saves. That memory
 belongs to them, not to the game that saves there.
 
 ## Not carried

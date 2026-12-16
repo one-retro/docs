@@ -30,9 +30,9 @@ it.
 | 11  | `board` | text | The board. See [Board](#board).                        |
 
 The Coding Guide gives the string as name, maker and year, as in `DONKEY KONG/NINTENDO/1982`. Some cartridges order it
-otherwise. A producer that cannot tell which part is which leaves the three keys out. A cartridge whose header starts
-$55 $AA is a test cartridge. The BIOS skips its title screen, and its string may be missing. The three are left out for
-it.
+otherwise. A producer that cannot tell the name, the maker and the year apart leaves the three keys out. A cartridge
+whose header starts $55 $AA is a test cartridge. The BIOS skips its title screen, and its string can be missing. A
+producer leaves the three keys out for it.
 
 ## Board
 

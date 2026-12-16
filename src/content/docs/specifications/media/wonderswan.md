@@ -33,7 +33,8 @@ Many publishers share the IDs $00 and $01, and homebrew writes any value it like
 publisher.
 
 $A gives the ROM's size as a code, from 128 KiB to 64 MiB. Some of those codes are inferred rather than seen on a
-cartridge, and a producer writes `rom` from the ROM's real size.
+cartridge. A producer writes `rom` from the dump's length instead. The padding at the start of a dump counts in that
+length.
 
 ## Mapper
 
@@ -43,9 +44,8 @@ cartridge, and a producer writes `rom` from the ROM's real size.
 | `bandai-2003` | Bandai's 2003, which adds a clock interface, self-flashing and more than 16 MiB. $D reads $01. |
 | `karnak`      | KARNAK, a 2003 derivative with a timer and ADPCM in place of the clock. $D reads $00.          |
 
-$D reads $00 for both a 2001 and a KARNAK, and KARNAK is found only on some Pocket Challenge V2 cartridges. A producer
-writes `karnak` from the board, and **SHOULD NOT** write `bandai-2001` for a Pocket Challenge V2 cartridge from $D
-alone.
+$D reads $00 for both a 2001 and a KARNAK. KARNAK is found only on some Pocket Challenge V2 cartridges. A producer
+writes `karnak` from the board. It **SHOULD NOT** write `bandai-2001` for a Pocket Challenge V2 cartridge from $D alone.
 
 ## The save
 
@@ -68,10 +68,11 @@ cartridge's, and is never in `save`.
 
 A Bandai 2003 cartridge can carry a Seiko S-3511A clock, which
 [`x.1sav.rtc.s3511a`](/specifications/extensions/x.1sav.rtc.s3511a/) reads, and `clock` is then `s3511a`. Not every one
-does: where the chip is absent, its registers read $FF. ares takes $D reading
+does. Where the chip is absent, the [WSdev wiki](https://ws.nesdev.org/wiki/Bandai_2003) says its registers read
+$FF. ares takes $D reading
 $01 to mean a clock is present, but the
 mapper is only the clock's interface. A producer **SHOULD NOT** write `clock` from $D
-alone, and writes it only where it knows the board has the chip.
+alone. It writes `clock` only where it knows the board has the chip.
 
 ## Not carried
 

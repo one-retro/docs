@@ -11,13 +11,13 @@ medium = {
   0 => "pico-8",          ; kind
   ? 1 => any,             ; save  - the format's own schema checks it
   ? 2 => any,             ; clock - the format's own schema checks it
-  ? 8 => filled-text,     ; title    - the first comment line
-  ? 9 => filled-text,     ; author   - the second comment line
+  ? 8 => filled-text,     ; title    - line 1 of the code, a comment
+  ? 9 => filled-text,     ; author   - line 2 of the code, a comment
   ? 10 => cartdata,       ; cartdata - the id the code passes to cartdata()
   * reverse-dns => any,
 }
 
-cartdata = tstr .regexp "[a-z0-9_]{1,64}"
+cartdata = tstr .regexp "[a-z0-9_-]{1,64}"
 
 ; ---- As the format's own schema defines them -------------------------------
 filled-text = tstr .ne ""

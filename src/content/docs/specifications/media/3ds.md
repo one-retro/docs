@@ -42,13 +42,13 @@ They are still facts about the release.
 
 `product_code` is what [3dbrew](https://www.3dbrew.org/wiki/Serials) calls a serial: `CTR` or `KTR`, a letter for the
 kind of release, and four characters for the type, the title and the region. The `game` map's
-[`serial`](/specifications/bundle/#game-hints-map) holds the same code. A producer reads it from the first partition,
-since the others carry a generic `CTR-P-CTAP`.
+[`serial`](/specifications/bundle/#game-hints-map) holds the same code. A producer reads it from the first partition.
+The others carry a generic `CTR-P-CTAP`.
 
 `version` is the title's. The two bytes at $112 of the NCCH header are the NCCH format's version, not the title's.
 
 `extdata_id` names the extra data a game keeps on the SD card beside its save. It is present only where bit 1 of $24F is
-clear. Where the bit is set, the same bytes list save data IDs the title may open instead.
+clear. Where the bit is set, the same bytes list save data IDs the title can open instead.
 
 ## Names
 
@@ -76,15 +76,17 @@ is left out.
 | $20 | `korea`     |
 | $40 | `taiwan`    |
 
-A region-free title sets $7FFFFFFF, and lists all seven.
+A region-free title sets $7FFFFFFF, and its `regions` lists all seven.
 
 ## New 3DS
 
-`new_3ds` is `exclusive` for a title that runs only on a New 3DS, and the `game` map's `system` is then `new-3ds`. Such
-a title has a product code beginning `KTR`, content platform 2 at $18C of the NCCH header, and flag $1000 in the SMDH,
-which agree. It is `enhanced` for a title that runs on both and asks a New 3DS for more. Its ExHeader's byte
-$20C asks for the faster clock or the L2 cache, or its byte $20D asks for more memory. A title that does neither leaves
-the key out.
+`new_3ds` is `exclusive` for a title that runs only on a New 3DS. The `game` map's `system` is then `new-3ds`. Such a
+title has a product code beginning `KTR`, content platform 2 at $18C of the NCCH header, and flag $1000 in the SMDH. A
+producer writes `exclusive` where each of the three it can read says so. Where they disagree, it leaves `new_3ds` out.
+
+`new_3ds` is `enhanced` for a title that runs on both and asks a New 3DS for more. Its ExHeader's byte
+$20C asks for the faster clock or the L2 cache, or its byte $20D asks for more memory. A producer leaves the key out for
+a title that does neither.
 
 ## The save
 
@@ -93,11 +95,15 @@ it in a writable area of its ROM chip, which $200
 of the card info locates.
 
 `save` lists that memory. A `card1` card's chip holds 128 KiB, 512 KiB or 1 MiB, a `flash` entry. No header says which:
-a producer reads the chip's JEDEC ID, or looks the game up. A card whose NCSD says it has no save device has an empty
-`save`. A title from the eShop has no card, and `save` is absent.
+a producer reads the chip's JEDEC ID, or looks the game up. $18B of the NCSD names the chip, or $18F on a card built
+with SDK 2: 1 for flash, 2 for none. A `card1` card whose NCSD reads 2 there has an empty `save`.
+
+That byte says nothing of a `card2` card, since makerom writes 2 on every one. No header gives the type or the size of a
+`card2` card's writable area. A producer that has only the headers leaves `save` out for a `card2` card. A title from
+the eShop has no card, and `save` is absent.
 
 `save_size` is the size of the save's file system, which the console creates. The chip is larger than that, since what
-it holds is encrypted and spread to level its wear, and neither size follows from the other.
+it holds is encrypted and spread to level its wear. Neither size follows from the other.
 
 Every 3DS has a clock of its own, and no card has one, so `clock` is always absent.
 

@@ -6,7 +6,7 @@ slug: specifications/media/playdate
 
 **Systems:** `playdate` · **Read from:** the `pdxinfo` file · **Status:** normative schema, optional to carry
 
-A Playdate game is a `.pdx` bundle with a `pdxinfo` file at its root, which holds one `key=value` pair per line.
+A Playdate game is a `.pdx` folder with a `pdxinfo` file at its root, which holds one `key=value` pair per line.
 [Inside Playdate](https://sdk.play.date/inside-playdate/) defines the keys.
 
 ## Schema
@@ -32,7 +32,7 @@ by `version`.
 ## The save
 
 A Playdate keeps each game's data under `Data/<bundleID>/`, on the device and in the Simulator alike. The folder is the
-console's, not the game's, so `save` and `clock` are always absent, and `bundle_id` is how a consumer finds the save.
+console's, not the game's, so `save` and `clock` are always absent. `bundle_id` is how a consumer finds the save.
 
 ## Not carried
 

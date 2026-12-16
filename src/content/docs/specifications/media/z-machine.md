@@ -7,9 +7,9 @@ slug: specifications/media/z-machine
 **Systems:** `z-machine` · **Read from:** the story file's header · **Status:** normative schema, optional to carry
 
 A Z-machine story file, an Infocom game or one Inform compiled, begins with a 64-byte header. Its release number, serial
-code and checksum identify the release, and a [Quetzal](https://inform-fiction.org/zmachine/standards/quetzal/) save
-repeats all three in its `IFhd` chunk. An interpreter refuses to restore a save whose three differ from the story's. So
-they are exactly what a consumer needs to pair a save with its story. Section 11 of the
+code and checksum identify the release. A [Quetzal](https://inform-fiction.org/zmachine/standards/quetzal/) save repeats
+all three in its `IFhd` chunk. An interpreter refuses to restore a save whose three differ from the story's. So they are
+exactly what a consumer needs to pair a save with its story. Section 11 of the
 [Z-Machine Standard](https://inform-fiction.org/zmachine/standards/z1point1/sect11.html) is the reference.
 
 ## Schema
@@ -34,8 +34,8 @@ they are exactly what a consumer needs to pair a save with its story. Section 11
 [`serial`](/specifications/bundle/#game-hints-map), which names a product's serial code.
 
 `checksum` is the sum of the story's bytes from $40 to its end, modulo 65536. Versions 1 and 2 have none, and some early
-version 3 stories hold 0 there. A producer writes what the header holds from version 3 up, 0 included, since that is the
-value a Quetzal save repeats.
+version 3 stories hold 0 there. A producer writes what the header holds from version 3 up, 0 included. That is the value
+a Quetzal save repeats.
 
 The [Treaty of Babel](https://babel.ifarchive.org/) builds an IFID for an older story from `release`, `serial` and
 `checksum`. So `ifid` is only for a story that embeds its own.

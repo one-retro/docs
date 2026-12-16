@@ -28,10 +28,10 @@ logo screen. A cartridge smaller than 32 KiB is mirrored, so the trailer is alwa
 
 Each byte of the title is an ANTIC screen code, with a colour in bits 6 and 7. A producer takes the low six bits. 0 to
 31 are a space to `?`, and 32 to 63 are `@` to `_`, in ASCII's order. The BIOS centres the title by padding it with
-spaces, and the spaces on either side are removed.
+spaces. A producer removes the spaces on either side.
 
 The year is two screen-code digits, and the BIOS prints 19 in front of them, so `82` is `"1982"`. Where $BFFD reads $FF,
-the cartridge is a diagnostic one, the BIOS skips the logo screen, and `year` is left out.
+the cartridge is a diagnostic one and the BIOS skips the logo screen. A producer leaves `year` out for it.
 
 ## Board
 

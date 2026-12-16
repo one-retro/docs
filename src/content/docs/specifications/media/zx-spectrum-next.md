@@ -7,8 +7,8 @@ slug: specifications/media/zx-spectrum-next
 **Systems:** `zx-spectrum-next` · **Read from:** the `.nex` header · **Status:** normative schema, optional to carry
 
 A ZX Spectrum Next program ships as a `.nex` file, which begins with a 512-byte header. The
-[NEX file format](https://wiki.specnext.dev/NEX_file_format) page defines it. It names nothing, but it says what the
-program needs to run.
+[NEX file format](https://wiki.specnext.dev/NEX_file_format) page defines it. The header names nothing, but it says what
+the program needs to run.
 
 ## Schema
 
@@ -23,7 +23,8 @@ program needs to run.
 | 8   | `ram`  | uint | The RAM the program needs, in bytes: 786432 for byte 8's 0, 1835008 for its 1.    |
 | 9   | `core` | text | The oldest core the program runs on, from bytes 135 to 137, as `major.minor.sub`. |
 
-`ram` is 768 KiB or 1792 KiB, the two amounts byte 8 can ask for. `core` is three decimal numbers, one per byte.
+`ram` is 768 KiB or 1792 KiB, the two amounts byte 8 can ask for. `core` is three decimal numbers, one per byte. Bytes
+135 to 137 hold 0.0.0 where the program asks for no core, and a producer leaves `core` out for them.
 
 ## The save
 

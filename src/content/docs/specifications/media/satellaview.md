@@ -33,7 +33,9 @@ game cartridge with a Data Pack slot, are [`snes`](/specifications/media/snes/).
 | 15  | `size`         | uint | The program's size, in bytes. See [Size](#size).                                      |
 
 `program` is `interpreter` where $FFB2 reads $00000100: the program is tokens for the BS-X's own interpreter. Anything
-else there is `65c816`, a program of machine code.
+else there is `65c816`, a program of machine code. A producer reads the four bytes at
+$FFB2 as one little-endian
+number, as fullsnes does. In file order, an interpreter's bytes are $00, $01, $00, $00.
 
 `runs_from` is `flash` where bits 5 and 6 of $FFD9 read 0, and the program runs from the Memory Pack. It is `psram`
 where they read 1, and the BS-X copies the program into its PSRAM first.

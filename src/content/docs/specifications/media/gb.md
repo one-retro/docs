@@ -42,18 +42,23 @@ game code. A producer reads the length from those two and strips the $00 padding
 in the `game` map's [`title`](/specifications/bundle/#game-hints-map) too, which holds the best-known title instead
 where a producer knows it.
 
-`game_code` is the four characters at $013F, which later cartridges fill. On the North American Pokemon Crystal it is
+`game_code` is the four characters at
+$013F, which later cartridges fill. On the North American Pokemon Crystal it is
 `BYTE`, the code in its serial `CGB-BYTE-USA`. Pan Docs calls the field a manufacturer code of unknown purpose. A
-producer writes it only where the header splits its title to make room for one.
+producer writes it only where the header splits its title to make room for one. Pan Docs gives no test for that. A
+producer takes a header as split where $0143
+holds the Color flag and $013F to $0142 are four uppercase letters or digits.
 
 ## Licensee
 
-$014B holds the old licensee code. Where it reads $33, the two characters at $0144 hold the new licensee code instead.
-`licensee` is whichever one the header uses: the old code as a number, or the new code as text. The two lists overlap,
-and keeping them as different types keeps them apart. Pan Docs lists both.
+$014B holds the old licensee code. Where it reads $33, the two characters at
+$0144 hold the new licensee code instead.
+`licensee` is whichever one the header uses: the old code as a number, or the new code as text. An old code of $00
+names no licensee, and a producer leaves `licensee` out for it. The two lists overlap, and keeping them as different
+types keeps them apart. Pan Docs lists both.
 
-`sgb` needs the old licensee code to read $33 as well. A header whose $014B reads otherwise is written `false` whatever
-$0146 holds.
+`sgb` needs the old licensee code to read $33 as well. Where $014B reads otherwise, a producer writes `false` whatever
+$0146 holds. `sgb` is written `true` or `false`.
 
 ## Color
 
@@ -91,17 +96,21 @@ need more than that byte to tell apart, and a few are in no header at all.
 | `m161`        | none          | The Mani 4-in-1's 74HC161, which switches banks once.                                                 |
 | `wisdom-tree` | none          | Wisdom Tree's mapper, whose headers name no mapper at all.                                            |
 
-A licensed cartridge's $0147 can be trusted. An unlicensed one often lies, and a producer that cannot tell the board
-leaves `mapper` out rather than write what the byte says.
+A licensed cartridge's $0147 can be trusted. An unlicensed one often lies. A producer that cannot tell the board leaves
+`mapper` out rather than write what the byte says.
 
 ## The save
 
 $0149 gives the RAM's size: $02 for 8 KiB, $03 for 32 KiB, $04 for 128 KiB, $05 for 64 KiB. Where $0147 names a battery,
-that RAM is an `sram` entry in `save`. Where it names none, the RAM is `ram`, and keeps no save.
+that RAM is an `sram` entry in `save`. Where it names none, the RAM is `ram`, and keeps no save. Pan Docs' names for
+$FC
+and $FE give no battery, but the Game Boy Camera and the HuC-3 boards have one. A producer reads both as naming a
+battery.
 
 Some mappers keep a save that $0149 does not count:
 
-- An MBC2 is `{ 0: "sram", 1: 512, 3: 4 }`, while $0149 reads $00.
+- An MBC2 is `{ 0: "sram", 1: 512, 3: 4 }`, while $0149 reads $00. Without a battery ($05), its `ram` is 512, counted
+  the same way.
 - An MBC7 is `{ 0: "eeprom", 1: 256, 2: "93LC56", 3: 16 }`: a 93LC56 organised as 128 16-bit words.
 - An MBC6 is two entries: its `sram`, then its 1 MiB of `flash`, a Macronix MX29F008.
 - A TPP1 gives its RAM's size and whether a battery keeps it at $0152 and $0153.
@@ -123,7 +132,7 @@ and `tpp1` for a TPP1 whose feature bits name one.
 | `rumble`        | A rumble motor: an MBC5 whose $0147 says so, or a TPP1 whose feature bits do. |
 | `speaker`       | A speaker of its own, as a HuC-3 does.                                        |
 
-A feature its mapper implies is still listed, so a consumer need not know the mapper to find it.
+A producer still lists a feature its mapper implies, so a consumer need not know the mapper to find it.
 
 ## Not carried
 

@@ -8,8 +8,8 @@ slug: specifications/media/cd-i
 **Systems:** `cd-i` · **Read from:** the disc label in block 16 · **Status:** normative schema, optional to carry
 
 A CD-i disc carries a disc label in block 16 of its first track, laid out by the
-[Green Book](https://www.icdia.co.uk/docs/GRNBK/BY_NUMBER/chap3). It holds no product code, region or version, but it
-names the disc, the album it belongs to and who published it.
+[Green Book](https://www.icdia.co.uk/docs/GRNBK/BY_NUMBER/chap3). It holds no product code, region or version. It names
+the disc, the album it belongs to and who published it.
 
 ## Schema
 
@@ -31,15 +31,15 @@ names the disc, the album it belongs to and who published it.
 
 The byte positions count from 1, as the Green Book does. The text fields are padded with spaces, which are removed.
 
-An album is a set of discs. `disc_number` and `disc_count` are written both or neither.
+An album is a set of discs. A producer writes `disc_number` and `disc_count` both or neither.
 
-`created` is the date part of the label's `YYYYMMDDHHMMSStt` creation date, written as a full date. The time of day is
-left out.
+`created` is the date in the label's `YYYYMMDDHHMMSStt` creation date, written as a full date. The time of day is left
+out.
 
 ## The save
 
-A CD-i disc keeps no save, and has no clock. A game keeps its saves in the player's own memory, under names it chooses,
-so `save` and `clock` are always absent.
+A CD-i disc keeps no save, and has no clock. A game keeps its saves in the player's own memory, under names it chooses.
+`save` is an empty array, and `clock` is always absent.
 
 ## Not carried
 
@@ -54,6 +54,7 @@ The first of two discs in an album, created on 14 June 1993.
 ```text
 {
   0: "cd-i",
+  1: [],
   8: "EXAMPLE ALBUM",
   9: "EXAMPLE DISC 1",
   10: "EXAMPLE PUBLISHER",

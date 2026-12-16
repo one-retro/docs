@@ -165,11 +165,12 @@ export const kinds = {
       // The page's example.
       example: medium("pico-8", { 8: "example game", 9: "by a. developer", 10: "example_highscores" }),
       "cartdata-alone": medium("pico-8", { 10: "x".repeat(64) }),
+      "cartdata-with-a-hyphen": medium("pico-8", { 10: "example-game" }),
     },
     invalid: {
       "cartdata-too-long": medium("pico-8", { 10: "x".repeat(65) }),
       "cartdata-in-capitals": medium("pico-8", { 10: "Example" }),
-      "cartdata-with-a-hyphen": medium("pico-8", { 10: "example-game" }),
+      "cartdata-with-a-dot": medium("pico-8", { 10: "example.game" }),
       "cartdata-empty": medium("pico-8", { 10: "" }),
     },
   },

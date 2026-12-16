@@ -36,6 +36,8 @@ libultra manuals. This page follows the layout of the libleo that shipped, with 
 
 `disk_number` is for a game spread over several disks, which no retail game was.
 
+`mfs` is written `true` or `false`. A producer leaves it out where $06 holds neither $00 nor $01.
+
 ## Region
 
 The first four bytes of the system data are a code the drive checks: $E848D316 for `japan`, $2263EE56 for `usa`, and

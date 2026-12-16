@@ -20,11 +20,11 @@ sector.
 
 ## Keys
 
-| Key | Name    | Type | Notes                                     |
-| --- | ------- | ---- | ----------------------------------------- |
-| 8   | `title` | text | The title at $800, 32 bytes of Shift JIS. |
-| 9   | `maker` | text | The maker's name at $834, 60 bytes.       |
-| 10  | `date`  | text | The date at $878, written `YYYYMMDD`.     |
+| Key | Name    | Type | Notes                                            |
+| --- | ------- | ---- | ------------------------------------------------ |
+| 8   | `title` | text | The title at $800, 32 bytes of Shift JIS.        |
+| 9   | `maker` | text | The maker's name at $834, 60 bytes of Shift JIS. |
+| 10  | `date`  | text | The date at $878, written `YYYYMMDD`.            |
 
 Some PC-FX discs carry a PC Engine CD's header instead, and rcheevos reads them as one. Such a disc has none of these
 keys.
@@ -37,7 +37,7 @@ and the disc keeps no save: `save` is `[]` where a producer writes it. A disc ha
 ## Not carried
 
 - **The maker ID** at $830, four bytes whose form no source gives.
-- **The volume number** at $870, which may be a disc's number in its set. No source settles it.
+- **The volume number** at $870, which might be a disc's number in its set. No source settles it.
 - **The version** at $874, two bytes whose order the sources disagree on.
 - **The country code** at $876, whose values are not documented.
 - **The copyright text and the load parameters**: the load sector, count and address, and the entry point.

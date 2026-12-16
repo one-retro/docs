@@ -28,7 +28,7 @@ address space are the console's, so that is where the cartridge's own bytes star
 ## The save
 
 A Pokemon mini cartridge is ROM and nothing else, so `save` is empty. Games keep their saves in the console's own 8 KiB
-EEPROM, which every game shares and which is not the cartridge's. How a game finds its part of that EEPROM is not
+EEPROM, which every game shares and which is not the cartridge's. How a game finds its share of that EEPROM is not
 documented. The console's timer is not the cartridge's either, and `clock` is absent.
 
 ## Not carried

@@ -50,9 +50,10 @@ show.
 | `america` | Sony Computer Entertainment America |
 | `europe`  | Sony Computer Entertainment Europe  |
 
-`regions` is a set, and always holds one. Which line the Asian NTSC releases carry is not documented, and a producer
-leaves `regions` out for one rather than guess. A region read off the product code's prefix is a guess too, and is not
-written here.
+`regions` is a set, and always holds one. It names the company the licence names, not the market the disc was sold in.
+Which line the Asian NTSC releases carry is not documented. A producer writes the company the line names, so an Asian
+disc whose line names Sony Computer Entertainment Inc. reads `japan`. Where the line names none of the three, a producer
+leaves `regions` out. A region read off the product code's prefix is a guess. A producer does not write it in `regions`.
 
 ## Discs
 
@@ -63,8 +64,8 @@ while playing disc 2 can name a different code from the disc it was made with. F
 
 ## The save
 
-A PlayStation disc keeps no save, and has no clock. Saves go to a [memory card](/specifications/memory-cards/), so
-`save` and `clock` are always absent.
+A PlayStation disc keeps no save, and has no clock. Saves go to a [memory card](/specifications/memory-cards/). `save`
+is an empty array, and `clock` is always absent.
 
 ## Not carried
 
@@ -82,6 +83,7 @@ The second disc of the North American Final Fantasy VII.
 ```text
 {
   0: "psx",
+  1: [],
   8: "SCUS_941.64",
   9: ["america"],
   10: 2,

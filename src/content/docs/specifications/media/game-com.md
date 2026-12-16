@@ -7,8 +7,10 @@ slug: specifications/media/game-com
 **Systems:** `game-com` · **Read from:** the cartridge header · **Status:** normative schema, optional to carry
 
 A game.com cartridge starts with a header that names its program and gives it an ID, beside the string `TigerDMGC`.
-[gcdocs](https://github.com/simontime/gcdocs/blob/main/cart.md) describes it, and where it sits in an image larger than
-a bank. Its fields of two bytes are big-endian.
+[gcdocs](https://github.com/simontime/gcdocs/blob/main/cart.md) describes it. Its fields of two bytes are big-endian.
+
+The console's kernel hides the first 256 KiB of a 2 MiB chip. gcdocs pads an image for such a chip with 256 KiB in
+front. A producer looks for the header at the start of a dump. In a dump of exactly 2 MiB, it looks at $40000 as well.
 
 ## Schema
 

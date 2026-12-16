@@ -24,7 +24,7 @@ from 8 to 16 mean what [`genesis`](/specifications/media/genesis/) gives them, a
 | --- | ---------------- | ----- | ----------------------------------------------------------------------------------------------------------------- |
 | 8   | `domestic_title` | text  | The title for Japan, at $120.                                                                                     |
 | 9   | `overseas_title` | text  | The title for elsewhere, at $150.                                                                                 |
-| 10  | `maker`          | text  | The maker in the copyright line at $110.                                                                          |
+| 10  | `maker`          | text  | The maker in the copyright line at $110, as [`genesis`](/specifications/media/genesis/#identity) reads it.        |
 | 11  | `date`           | text  | The year and month in the copyright line.                                                                         |
 | 12  | `serial_type`    | text  | `game` or `educational`, from the serial at $180.                                                                 |
 | 13  | `product_number` | text  | The product number in the serial.                                                                                 |
@@ -36,7 +36,7 @@ from 8 to 16 mean what [`genesis`](/specifications/media/genesis/) gives them, a
 ## Regions
 
 The letters at $1F0 are what the disc declares. The BIOS goes by the security code at $200 instead, which differs by
-region, and boots only the disc whose code it knows. `boot_region` is that region, and it can disagree with `regions`. A
+region. It boots only a disc whose code it knows. `boot_region` is that region, and it can disagree with `regions`. A
 producer finds it as ares does, from the CRC-32 of the code:
 
 | `boot_region` | Bytes from $200 | CRC-32      |

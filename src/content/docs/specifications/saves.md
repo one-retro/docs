@@ -168,8 +168,8 @@ ways: from the game, or from a file that its tool keeps at the chip's own length
 It carries the file it read as an `aux` part named by its `filename` instead, as it does an
 [N64 cartridge's](/specifications/extensions/x.1sav.n64/) whose chip it cannot tell.
 
-A producer that can tell the chip **MAY** also name it in the `game` map's [`medium`](/specifications/media/nds/), whose
-`save` describes the card rather than the payload.
+A producer with the card or its ROM in hand **MAY** also name the chip in the `game` map's
+[`medium`](/specifications/media/nds/), whose `save` describes the card rather than the payload.
 
 A file is not always as long as its chip. melonDS, melonDS DS and NooDS write the chip as it is, and so do flash
 cartridges and card readers. DeSmuME pads the chip out to the size it worked out, then appends 122 bytes of its own; it

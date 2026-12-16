@@ -30,11 +30,19 @@ A Solarus quest keeps its properties in `quest.dat`, a UTF-8 file in Lua syntax 
 | 15  | `width`        | uint | The width of `normal_quest_size`, in pixels.                        |
 | 16  | `height`       | uint | The height of `normal_quest_size`, in pixels.                       |
 
+Each key is the property the table names. A producer leaves out a property the file leaves empty or out. It does not
+write the engine's defaults in their place. A quest of Solarus 1.4 or earlier gives `title_bar` and no `title`, and gets
+no `title`. A quest with no `normal_quest_size` gets no `width` or `height`, although the engine takes 320 by 240.
+
+The documentation writes `release_date` as `YYYY-MM-DD`, and the quest editor writes `YYYYMMDD`. A producer writes
+either as the date it names. It leaves out a `release_date` that is no date, and a `solarus_version` or a
+`normal_quest_size` that it cannot read.
+
 ## The save
 
 Solarus writes a quest's saves and settings to `$HOME/.solarus/<write_dir>/`, so `save` and `clock` are always absent.
-The documentation says `write_dir` should identify the quest, and it is how a consumer finds the saves. `engine` decides
-how the engine reads them, and `width` and `height` the size of the screen a screenshot shows.
+The documentation asks for a `write_dir` that identifies the quest. `write_dir` is how a consumer finds the saves.
+`engine` decides how Solarus reads them, and `width` and `height` the size of the screen a screenshot shows.
 
 ## Not carried
 
