@@ -44,6 +44,10 @@ producer leaves `size` out for it. A save manager on a 3DS asks the console for 
 the format: a console cannot create the archive without them. A producer that has no format, as one reading a backup
 that keeps only the files does, carries `empty` alone.
 
+The `icon` file beside an extdata archive's `metadata` is different. It is the save's icon, which the game gives the
+console when it creates the extdata. A producer carries it as a part, at `["extdata", "icon"]`, as it carries a PS2
+save's `icon.sys`.
+
 `empty` takes each directory's [path](/specifications/bundle/#paths) inside its archive, with no `savedata` or `extdata`
 segment in front of it. A directory holding a file is already named by that file's part, so only an empty one needs
 listing here.
