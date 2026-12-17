@@ -54,6 +54,7 @@ export default defineConfig({
           // either of those two directories still appears on its own; a new
           // page directly under specifications/ has to be added here.
           label: "Specifications",
+          collapsed: true,
           items: [
             { slug: "specifications" },
             { slug: "specifications/glossary" },
@@ -64,6 +65,7 @@ export default defineConfig({
               // Pages directly under specifications/ are listed by hand here,
               // since Starlight only autogenerates a group from a directory.
               label: "Universal Saves Format",
+              collapsed: true,
               items: [
                 { slug: "specifications/universal-saves-format" },
                 { slug: "specifications/bundle" },
@@ -75,25 +77,36 @@ export default defineConfig({
                 { slug: "specifications/collections" },
                 { slug: "specifications/memory-cards" },
                 { slug: "specifications/archives" },
-                { label: "Extensions", items: [{ autogenerate: { directory: "specifications/extensions" } }] },
-                { label: "Media", items: [{ autogenerate: { directory: "specifications/media" } }] },
+                {
+                  label: "Extensions",
+                  collapsed: true,
+                  items: [{ autogenerate: { directory: "specifications/extensions" } }],
+                },
+                { label: "Media", collapsed: true, items: [{ autogenerate: { directory: "specifications/media" } }] },
               ],
             },
-            { label: "Common Types", items: [{ autogenerate: { directory: "specifications/common-types" } }] },
+            {
+              label: "Common Types",
+              collapsed: true,
+              items: [{ autogenerate: { directory: "specifications/common-types" } }],
+            },
           ],
         },
         {
           label: "Registries",
+          collapsed: true,
           items: [{ autogenerate: { directory: "registries" } }],
         },
         {
           label: "Guides",
+          collapsed: true,
           items: [{ autogenerate: { directory: "guides" } }],
         },
         {
           // Last, and not part of the reading order: these pages exist to be
           // cited by an IANA form, not to be browsed.
           label: "IANA",
+          collapsed: true,
           items: [{ autogenerate: { directory: "iana" } }],
         },
       ],
