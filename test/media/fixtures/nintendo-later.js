@@ -226,6 +226,17 @@ export const kinds = {
       // What the TMD adds: the title ID of a disc game, and IOS 53.
       tmd: medium("wii", { 9: "RMGE", 13: "ntsc-u", 14: 0x00010000524d4745, 15: 0, 16: 53 }),
       korea: medium("wii", { 13: "ntsc-k" }),
+      // A downloaded title has no disc: its TMD names it, and `save` is absent.
+      "virtual-console": medium("wii", { 9: "JAVE", 14: 0x000100014a415645 }),
+      // All a download's TMD gives, its maker and region among it.
+      "virtual-console-tmd": medium("wii", {
+        9: "JAVE",
+        10: "01",
+        13: "ntsc-u",
+        14: 0x000100014a415645,
+        15: 1,
+        16: 53,
+      }),
     },
     invalid: {
       "region-free": medium("wii", { 13: "region-free" }),

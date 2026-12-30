@@ -11,14 +11,14 @@ saves needs only this document. Cards and collections are other shapes, with doc
 
 `shape` is `"save"`. Everything else identifies what the bytes are.
 
-| Key | Name          | Req? | Notes                                                                                                                                                                          |
-| --- | ------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0   | `shape`       | yes  | `"save"`.                                                                                                                                                                      |
-| 1   | `system`      | no   | What will load these bytes. See the [System Registry](/registries/systems/). Required on an N64 cartridge's save, a 64DD disk's, a DS game card's and a 3DS game's; see below. |
-| 2   | `game`        | no   | Identification hints. Absent means unidentified, which is a valid save.                                                                                                        |
-| 3   | `source`      | no   | What produced it.                                                                                                                                                              |
-| 5   | `description` | no   | Free-form note.                                                                                                                                                                |
-| 6   | `bundled_at`  | no   | When the bundle was assembled, not when the player saved.                                                                                                                      |
+| Key | Name          | Req? | Notes                                                                                                                                                                                         |
+| --- | ------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0   | `shape`       | yes  | `"save"`.                                                                                                                                                                                     |
+| 1   | `system`      | no   | What will load these bytes. See the [System Registry](/registries/systems/). Required on an N64 cartridge's save, a 64DD disk's, a DS game card's, a 3DS game's and a Wii title's; see below. |
+| 2   | `game`        | no   | Identification hints. Absent means unidentified, which is a valid save.                                                                                                                       |
+| 3   | `source`      | no   | What produced it.                                                                                                                                                                             |
+| 5   | `description` | no   | Free-form note.                                                                                                                                                                               |
+| 6   | `bundled_at`  | no   | When the bundle was assembled, not when the player saved.                                                                                                                                     |
 
 `card` is forbidden. A save that came off a card is still a save; the card it came off is a
 [card bundle](/specifications/cards/) that holds it.
@@ -64,12 +64,13 @@ canonical CBOR meets it without doing anything special.
 Three cases need it.
 
 - **Several sockets.** One game's save spans two places on the same system. That covers a 3DS game card's save chip in
-  `cartridge` beside its extdata on `sd`. [`role`](/registries/roles/) tells them apart.
-- **Several files.** A PS2 save is a directory, and a [3DS save](#a-3ds-save) is the files of one or two archives. An
-  arcade board is the same case in different clothes: its save is battery-backed NVRAM and an EEPROM and sometimes a
-  timekeeper chip, one part each. [`path`](/specifications/bundle/#part-map) tells those apart, carrying the name the
-  dumping tool uses for the chip. A [`mame` medium](/specifications/media/mame/#the-save) lists the chips under the same
-  names.
+  `cartridge` beside its extdata on `sd`, and a Wii save in NAND beside files its game keeps on `sd`.
+  [`role`](/registries/roles/) tells them apart.
+- **Several files.** A PS2 save is a directory, and so is a [Wii save](#a-wii-save). A [3DS save](#a-3ds-save) is the
+  files of one or two archives. An arcade board is the same case in different clothes: its save is battery-backed NVRAM
+  and an EEPROM and sometimes a timekeeper chip, one part each. [`path`](/specifications/bundle/#part-map) tells those
+  apart, carrying the name the dumping tool uses for the chip. A [`mame` medium](/specifications/media/mame/#the-save)
+  lists the chips under the same names.
 - **Anything else binary.** An [`aux` part](/specifications/bundle/#part-kinds) with a `content_type`.
 
 A save's parts are never [`bundle` parts](/specifications/bundle/#nested-bundles). A save on a memory card is never a
@@ -80,8 +81,9 @@ a pak card holding that note.
 - A part of a save or a state **MUST NOT** carry a role that names a memory card's slot: `memcard-<n>`,
   `controller-pak-<n>` or `neogeo-card`.
 
-One system's software wrapping another's save is not a nesting either. A Wii Virtual Console save of an NES game is an
-`nes` save, the same as any other, and what wrapped it is [`source`](/specifications/bundle/#source-map) provenance.
+One system's software wrapping another's save is not a nesting either. The NES save memory in a Wii
+[Virtual Console title's](#virtual-console-titles) file is an `nes` save once taken out of it, the same as any other,
+and what wrapped it is [`source`](/specifications/bundle/#source-map) provenance.
 
 Two parts of one kind never agree on `role`, `path` and `slot` together, which is
 [how a consumer names one](/specifications/bundle/#part-map).
@@ -306,6 +308,145 @@ from the name means a producer needs only the path, never the console's key.
 This version covers a game's own archives only. A console's system saves, and extdata shared by many games, are no one
 game's, and a producer carries them as [`aux` parts](/specifications/bundle/#part-kinds) named by `filename`.
 
+## A Wii save
+
+A Wii keeps its saves in the NAND storage inside the console. Each **title** has a directory of its own there,
+`title/<high>/<low>/data/`, and the files in it are the title's save. `<high>` and `<low>` are the two halves of the
+title ID, in hexadecimal. A title is anything the console runs, and every kind keeps its save the same way:
+
+| High half  | Titles                                                        |
+| ---------- | ------------------------------------------------------------- |
+| `00010000` | Games on disc.                                                |
+| `00010001` | Downloads: WiiWare, Virtual Console games and some channels.  |
+| `00010002` | Channels the console comes with.                              |
+| `00010004` | Games on disc that install a channel, such as Mario Kart Wii. |
+
+The low half is the title's four-character code: `524d4745` is `RMGE`. The Wii mode of a Wii U keeps its saves in the
+same directories, and they are Wii saves like any other.
+
+A save reaches a producer in one of two forms:
+
+| Form   | What a part holds                                                         | Kept by                                    | Bound |
+| ------ | ------------------------------------------------------------------------- | ------------------------------------------ | ----- |
+| Files  | One file of the title's `data` directory, as the game reads it            | Dolphin, SaveGame Manager GX               | no    |
+| Export | `data.bin`, the file a console writes when it copies a save to an SD card | The Wii Menu, Dolphin, SaveGame Manager GX | no    |
+
+An export holds the same files, encrypted under a key every Wii shares and signed by the console that wrote it. A Wii
+accepts one whichever console signed it, so
+[a save on an SD card works on another console](https://en-americas-support.nintendo.com/app/answers/detail/a_id/2518).
+A program that holds the shared key can turn either form into the other.
+
+- A producer **MUST** name `wii` as the `system` of a Wii title's save.
+- A save whose `game` carries a [`wii` medium](/specifications/media/wii/) **MUST** name `wii` as its `system`.
+- A save **MUST NOT** hold an export beside a part in the files form, or beside another export.
+- A `save` part of a Wii save **MUST NOT** carry the role `internal`.
+
+As with a [3DS save](#a-3ds-save), a decoder cannot check the first rule from the bytes, and the second is the first
+made checkable. A `save` part's `role` says where it came from: none for the files form, and `sd` for a file on the SD
+card, an export included. The NAND is storage built into the console, and a file from it still takes no role.
+
+The title ID belongs to the game, so it is the `wii` medium's `title_id`. A producer reads it from the names of the
+save's directories, or from an export. A writer needs all of it, since two titles can share a code and differ in the
+high half. The paths of the files form begin below those directories, so they do not give it.
+
+- A producer that knows the title ID of a save in the files form **MUST** carry it as the medium's `title_id`.
+
+A dump of the whole NAND, such as BootMii's `nand.bin`, is no one title's save, and is encrypted under keys of its own
+console. A producer that can read one makes a save for each title, and a [collection](/specifications/collections/)
+holds them in one file. Files that belong to no title, such as the console's Miis and settings, go in one more `wii`
+save in that collection, which carries no `game`. Each is an [`aux` part](/specifications/bundle/#part-kinds) whose
+`filename` is its path from the NAND's root, such as `["shared2", "sys", "SYSCONF"]`.
+
+A GameCube game played on a Wii saves to a GameCube memory card, which is a [card](/specifications/cards/).
+
+### A Wii save's files
+
+Each file is a `save` part of its own, its payload the file's bytes as the game reads them. Its
+[`path`](/specifications/bundle/#paths) is the file's path below the title's `data` directory, such as `["banner.bin"]`
+or `["nocopy", "dummy"]`.
+
+- A part in the files form **MUST** carry a `path`.
+- A part in the files form **MUST NOT** carry a `role`.
+- A producer **MUST** carry each file's bytes as the game reads them, decrypted.
+- A producer **MUST** spell each segment as the console does.
+
+The console binds none of these files to itself. A game can still tie a file of its own to the console it runs on. That
+file is a [bound payload](/specifications/bundle/#bound-payloads), and the rules there say when its part carries
+`binding`.
+
+`banner.bin` is the file the Wii Menu lists a save by: its title, its subtitle, its banner and its icon. It is a file of
+the save like any other, and a producer carries it as a part.
+
+Tools rename a file whose name their own file system cannot hold, and a producer undoes that. Dolphin writes such a
+character as its code in two hexadecimal digits between double underscores, so `:` is `__3a__`. SaveGame Manager GX
+writes it as a name between `&` and `;`:
+
+| Character | Written as | Character | Written as |
+| --------- | ---------- | --------- | ---------- |
+| `:`       | `&cl;`     | `\|`      | `&vb;`     |
+| `*`       | `&st;`     | `<`       | `&lt;`     |
+| `"`       | `&qt;`     | `>`       | `&gt;`     |
+| `?`       | `&qm;`     |           |            |
+
+The console keeps permissions for each file and directory, and a file system holds empty directories, which no part can
+carry. [`x.1sav.wii`](/specifications/extensions/x.1sav.wii/) carries both.
+
+### A Wii save's export
+
+A Wii writes an export to `private/wii/title/<code>/data.bin` on its SD card. `<code>` is the title's four-character
+code. [WiiBrew](https://wiibrew.org/wiki/Savegame_Files) describes the file.
+
+- An export **MUST** be one `save` part, its payload the whole of `data.bin`.
+- A producer **MUST** give an export the role `sd`.
+- A producer **MUST** set an export's `path` to `["private", "wii", "title", "<code>", "data.bin"]`.
+- An export **MUST NOT** carry `binding`.
+
+That path is how a decoder tells an export from any other file on the SD card. A producer that finds the file somewhere
+else, or under another name, still gives it that path. The code is in plain text at `0xF124` of the file, and the whole
+title ID at `0xF120`.
+
+- A producer that can decrypt an export **SHOULD** carry its files instead.
+
+An export can hold a file its game ties to one console. Any Wii still accepts the export, so the export is not bound,
+but the game refuses that file on another console. Only the files form can say so, with `binding` on that file's part.
+
+The console signs each export with a new key, so two exports of one save never hold the same bytes and never share a
+[content hash](/specifications/bundle/#content-hash). An export also names the console that wrote it, by its ID and its
+MAC address. The files hold neither.
+
+An export's decrypted header gives the size of `banner.bin` at `0x08`, and holds the file from `0x20`. A record for each
+other file gives its path, joined by `/`, and its size. The export pads every file, so a producer cuts each one to its
+size.
+
+The Wii Menu will not export a save whose `banner.bin` has bit 0 of the byte at `0x07` set. Dolphin exports it, and
+clears that bit in the copy.
+
+### A Wii game's own files on the SD card
+
+Some games keep files of their own on the SD card, beside the save in NAND. Super Smash Bros. Brawl keeps stages under
+`private/wii/app/RSBE/st/`. A producer **MAY** carry them with the save, in either form, as a `save` part each.
+
+- A producer **MUST** give a file from the SD card the role `sd`.
+- A part with the role `sd` **MUST** carry a `path`, the file's path from the SD card's root.
+
+### Virtual Console titles
+
+A Virtual Console title runs another system's game, and keeps that system's save memory in one of its own files. A
+producer can carry either:
+
+- The save memory alone, taken out of the file, is the other system's save, and follows that system's rules. A Wii is
+  only its [`source`](/specifications/bundle/#source-map).
+- The title's files, or its export, are a `wii` save, since a Wii is what loads them.
+
+A Super NES title keeps the cartridge's SRAM as it is, in `savedata.bin`. A Nintendo 64 title keeps its cartridge's chip
+in the order the console reads it, in a file named for the cartridge's game code, not the title's. `RAM_NZLP` is SRAM.
+`EEP_NZSP` is EEPROM or FlashRAM. Either file can be longer than the chip, with `0xAA` after the chip's bytes, and
+[`x.1sav.n64`](/specifications/extensions/x.1sav.n64/#length) says what a producer does with the rest. A PC Engine title
+scrambles its save memory, in `pcengine.bup`.
+
+- A producer that cannot tell the save memory from what the title added **MUST** carry the title's files or its export
+  instead.
+
 ## Extension keys
 
 These attach to the header, because they describe the save and travel with it:
@@ -314,6 +455,8 @@ These attach to the header, because they describe the save and travel with it:
 - [`x.1sav.icon`](/specifications/extensions/x.1sav.icon/), the picture it shows for it.
 - [`x.1sav.rtc`](/specifications/extensions/x.1sav.rtc/), a clock reading, where the save carries one.
 - [`x.1sav.3ds`](/specifications/extensions/x.1sav.3ds/), what a console needs to rebuild a 3DS save's archives.
+- [`x.1sav.wii`](/specifications/extensions/x.1sav.wii/), the permissions of a Wii save's files, and its empty
+  directories.
 
 These attach to a part, because they describe those bytes:
 

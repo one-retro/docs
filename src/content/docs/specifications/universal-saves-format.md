@@ -4,11 +4,11 @@ description: A portable, self-describing CBOR container for retro console save f
 sidebar:
   label: Overview
   badge:
-    text: v0.13
+    text: v0.14
     variant: caution
 ---
 
-This is version 0.13 of this specification, and it is not yet stabilized. Expect breaking changes; until 1.0 they happen
+This is version 0.14 of this specification, and it is not yet stabilized. Expect breaking changes; until 1.0 they happen
 in place, under the same bundle tag.
 
 ## Changelog
@@ -18,6 +18,21 @@ moved. A version covers the format, the [common types](/specifications/common-ty
 [extension keys](/specifications/extensions/) these specifications own; a key belonging to a producer changes on that
 producer's schedule instead.
 
+- **0.14**, 2026-12-29.
+  - Breaking: a [Wii save](/specifications/saves/#a-wii-save) names `wii`, and takes one of two forms: the files of the
+    title's directory in the console's NAND, or the `data.bin` a console exports to its SD card. A part in the files
+    form carries a `path` and no role. An export is one part with the role `sd` and the path the console gives it. A
+    save holds one form or the other, and either may sit beside files its game keeps on the SD card. A save whose `game`
+    has a `wii` [medium](/specifications/media/wii/) names `wii`. A producer that knows the title ID of a save in the
+    files form carries it in that medium.
+  - Breaking: a file from a Wii's NAND takes no role. A `save` part of a `wii` save with the role `internal`, which
+    earlier versions gave it, is malformed.
+  - Breaking: a Wii's `data.bin` is not bound, and one carrying `binding` is malformed. The console signs it, and every
+    Wii accepts that signature. Earlier versions called the file bound.
+  - Extensions: [`x.1sav.wii`](/specifications/extensions/x.1sav.wii/) carries the permissions of a Wii save's files and
+    directories, and its empty directories. [`x.1sav.n64`](/specifications/extensions/x.1sav.n64/#length) counts `0xAA`
+    past a chip's end as filler in a Wii Virtual Console title's file, so a producer can make an N64 save from one.
+    Media: a `wii` medium also describes a downloaded title.
 - **0.13**, 2026-12-15.
   - Breaking: a [path](/specifications/bundle/#paths) is a list of segments rather than text joined by `/`, and no
     segment holds `/` or `\`. A consumer writes what a path names inside the folder it chose, and renames or refuses a
@@ -318,7 +333,7 @@ operation that depends on knowing: walking the parts, restoring a save, rebuildi
 is not the same as rejecting it, and only the second loses the bytes.
 
 The schema is the narrower of the two on purpose. It pins the six shapes this version defines, and every other list this
-spec owns, so validating against it says "this is a conforming 0.13 bundle" rather than "some decoder can read this".
+spec owns, so validating against it says "this is a conforming 0.14 bundle" rather than "some decoder can read this".
 [Additive integer keys](#additive-integer-keys) describes the same asymmetry.
 
 A bundle names its shape and a decoder reads it; what the parts then mean is that shape's document, and

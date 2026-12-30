@@ -168,9 +168,9 @@ that kind defines the rest. Keys 1 and 2 mean the same in every kind: `save`, th
 `clock`, its real-time clock.
 
 Only a producer with the ROM, the disc or the hardware in hand can write `medium`. A producer that has only a save
-leaves it out. Like the rest of `game`, it describes the release, never one copy of it. So a disk's write count or a
-card's chip ID stays out. The format's schema checks `kind`, `save` and `clock`, and each kind's own schema checks the
-rest.
+leaves it out, unless the save names the title it belongs to, as a [Wii save](/specifications/saves/#a-wii-save) does.
+Like the rest of `game`, it describes the release, never one copy of it. So a disk's write count or a card's chip ID
+stays out. The format's schema checks `kind`, `save` and `clock`, and each kind's own schema checks the rest.
 
 #### `source` (map)
 
@@ -545,11 +545,11 @@ data as the core loads it, in the order [`taken_with`](#taken_with-map) records.
 
 #### Bound payloads
 
-Every console from roughly the Wii onward encrypts or signs its saves against the hardware that wrote them, binding the
-bytes to it. A Wii `data.bin` is bound by the console's per-unit key. 3DS savedata and extdata on the SD card are
-encrypted under a key derived from `movable.sed`, which is console-unique. A 3DS game card's save is encrypted too, but
-under keys every 3DS shares, so it plays in any console and is not bound. PS3 and Vita saves are signed per console and
-often per account.
+Most consoles after the Wii encrypt or sign their saves against the hardware that wrote them, binding the bytes to it.
+3DS savedata and extdata on the SD card are encrypted under a key derived from `movable.sed`, which is console-unique. A
+3DS game card's save is encrypted too, but under keys every 3DS shares, so it plays in any console and is not bound. A
+Wii's `data.bin` is signed by the console that wrote it, but every Wii accepts that signature, so it is not bound
+either. PS3 and Vita saves are signed per console and often per account.
 
 A save can also be bound to the thing carrying it rather than to any console. An amiibo is a few hundred bytes on an NFC
 tag, signed against that tag's own serial. Any console can write one and the result stays valid, but a copy on a second
@@ -571,7 +571,7 @@ what the payload is bound to, so a consumer that has never seen the value still 
 
 | Key | Name      | Type | Notes                                                     |
 | --- | --------- | ---- | --------------------------------------------------------- |
-| 0   | `device`  | bstr | The console's identifier, such as a Wii's console ID.     |
+| 0   | `device`  | bstr | The console's identifier, such as a 3DS's ID0.            |
 | 1   | `account` | bstr | The account's identifier, such as a PSN account ID.       |
 | 2   | `medium`  | bstr | The medium's identifier, such as an amiibo tag's NFC UID. |
 

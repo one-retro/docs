@@ -74,3 +74,4 @@ records each change.
 | [`x.1sav.rtc.tc8521`](/specifications/extensions/x.1sav.rtc.tc8521/)           | (spec) | save or state, header or part                | The Toshiba clock in the TAMA5 Game Boy cartridge.                                |
 | [`x.1sav.rtc.tpp1`](/specifications/extensions/x.1sav.rtc.tpp1/)               | (spec) | save or state, header or part                | The clock of the TPP1 homebrew Game Boy mapper.                                   |
 | [`x.1sav.rtc.upd4990a`](/specifications/extensions/x.1sav.rtc.upd4990a/)       | (spec) | device or state header                       | The NEC clock on a Neo Geo MVS board.                                             |
+| [`x.1sav.wii`](/specifications/extensions/x.1sav.wii/)                         | (spec) | `wii` save header                            | The permissions of a Wii save's files and directories, and its empty directories. |

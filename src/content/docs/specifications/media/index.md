@@ -14,7 +14,9 @@ header's layout. It also holds what the hardware is, such as an NES cartridge's 
 save chip.
 
 The key is optional. Only a producer with the ROM, the disc or the hardware in hand can write it. An emulator that
-loaded the ROM has what it needs. A tool that only ever sees a save file does not, and leaves the key out.
+loaded the ROM has what it needs. A tool that only ever sees a save file does not, and leaves the key out. The exception
+is a save that names the title it belongs to, as a [Wii save](/specifications/saves/#a-wii-save) does. The tool then
+writes what the save gives and nothing else.
 
 ## What it describes
 

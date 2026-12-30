@@ -1,0 +1,34 @@
+; ============================================================================
+; x.1sav.wii - what the files of a Wii save do not say about themselves
+;
+; An extension key for the Universal Saves Format, defined by these
+; specifications under a name reserved in the Vendor Names registry because
+; the values are the console's, not any save manager's or emulator's.
+;
+; The root here is the value carried under the key, not a bundle. A bundle
+; validates against the format's own schema whatever this holds, since an
+; extension value is `any` there; this file is what makes the shape checkable.
+; ============================================================================
+
+wii = {
+  0 => [+ entry],         ; entries - files and directories, in ascending order of path
+}
+
+; A file or a directory of the save. A path a part has is that file's, and any
+; other is a directory's. An entry with no permissions is an empty directory's,
+; from a producer that read none: it says only that the directory exists. That
+; the list is in ascending order of path, each path once, is prose.
+entry = {
+    0 => path,            ; path        - below the title's `data` directory
+  ? 1 => permissions,     ; permissions - who may read and write it
+  ? 2 => 1..255,          ; attributes  - the console's attribute byte, absent where it is 0
+}
+
+; Two bits each for the owner, the group and everyone else, from the top down:
+; 1 reads and 2 writes.
+permissions = 0..63
+
+; ---- As the format's own schema defines them -------------------------------
+path = [+ segment]
+segment = (tstr .regexp "([^/\\\\.][^/\\\\]*|[.][^/\\\\.][^/\\\\]*|[.][.][^/\\\\]+)")
+          .and (tstr .size (1..255))

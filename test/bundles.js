@@ -353,6 +353,10 @@ function threeDsSdPart({ id = 0, path, binding = "device", device = Buffer.from(
   });
 }
 
+// Where a Wii puts the export of a save on its SD card, and so what tells one
+// from any other file there.
+const WII_EXPORT = ["private", "wii", "title", "RMGE", "data.bin"];
+
 export const valid = {
   // An empty header and one bare save. The floor of what a bundle is.
   minimal: bundle(map({ 0: "save" }), [part()]),
@@ -490,7 +494,7 @@ export const valid = {
   // A save the console bound to itself. The bytes are valid and worth keeping,
   // and they will not restore to another console, which is the one thing a
   // consumer cannot work out from the payload.
-  binding: bundle(map({ 0: "save", 1: "wii" }), [part({ payload: pattern(512), binding: "device" })]),
+  binding: bundle(map({ 0: "save", 1: "ps3" }), [part({ payload: pattern(512), binding: "device" })]),
 
   // A save bound to a console and to an account at once, naming both. A
   // consumer compares each identifier byte for byte with its target's, and
@@ -697,6 +701,110 @@ export const valid = {
         extra: new Map([[14, map({ 0: Buffer.from("00112233445566778899aabbccddeeff", "hex") })]]),
       }),
     ],
+  ),
+
+  // A Wii save in the files form: each file of the title's directory a part,
+  // named by its path there, with no role. The permissions ride on the header,
+  // with the directories, one of them empty. The title ID is the game's.
+  "wii-files": bundle(
+    map({
+      0: "save",
+      1: "wii",
+      2: map({ 6: map({ 0: "wii", 1: [], 9: "RMGE", 14: 0x00010000524d4745 }) }),
+      "x.1sav.wii": map({
+        0: [
+          map({ 0: ["GameData.bin"], 1: 0x3c }),
+          map({ 0: ["banner.bin"], 1: 0x34 }),
+          map({ 0: ["replay"], 1: 0x3c }),
+        ],
+      }),
+    }),
+    [
+      part({ id: 0, path: ["banner.bin"], payload: pattern(29344, 101) }),
+      part({ id: 1, path: ["GameData.bin"], payload: pattern(4096, 105) }),
+    ],
+  ),
+
+  // A Virtual Console title's files, one of them in a directory: a `wii` save,
+  // since a Wii is what loads them. The producer read no permissions, and
+  // there is no empty directory, so the header says nothing of either.
+  "wii-virtual-console-files": bundle(
+    map({ 0: "save", 1: "wii", 2: map({ 6: map({ 0: "wii", 9: "JAVE", 14: 0x000100014a415645 }) }) }),
+    [
+      part({ id: 0, path: ["banner.bin"], payload: pattern(61600, 101) }),
+      part({ id: 1, path: ["savedata.bin"], payload: pattern(8192, 105) }),
+      part({ id: 2, path: ["nocopy", "dummy"], payload: pattern(1024, 109) }),
+    ],
+  ),
+
+  // A Wii save as its console exports it to an SD card: one file, encrypted
+  // under a key every Wii shares, so nothing binds it.
+  "wii-export": bundle(map({ 0: "save", 1: "wii" }), [
+    part({ role: "sd", path: WII_EXPORT, payload: pattern(70912, 103) }),
+  ]),
+
+  // A game that keeps files of its own on the SD card. They are no export, so
+  // they sit beside the files from NAND, and as well beside an export.
+  "wii-files-with-a-file-on-sd": bundle(
+    map({ 0: "save", 1: "wii", 2: map({ 6: map({ 0: "wii", 1: [], 9: "RSBE", 14: 0x0001000052534245 }) }) }),
+    [
+      part({ id: 0, path: ["banner.bin"], payload: pattern(29344, 101) }),
+      part({
+        id: 1,
+        role: "sd",
+        path: ["private", "wii", "app", "RSBE", "st", "st_080105_0000.bin"],
+        payload: pattern(2048, 111),
+      }),
+    ],
+  ),
+  "wii-export-with-a-file-on-sd": bundle(map({ 0: "save", 1: "wii" }), [
+    part({ id: 0, role: "sd", path: WII_EXPORT, payload: pattern(70912, 103) }),
+    part({
+      id: 1,
+      role: "sd",
+      path: ["private", "wii", "app", "RSBE", "st", "st_080105_0000.bin"],
+      payload: pattern(2048, 111),
+    }),
+  ]),
+
+  // The console binds no file in the files form, but a game can tie one of its
+  // own to the console it runs on.
+  "wii-file-bound-by-its-game": bundle(
+    map({ 0: "save", 1: "wii", 2: map({ 6: map({ 0: "wii", 1: [], 9: "RMGE", 14: 0x00010000524d4745 }) }) }),
+    [
+      part({ id: 0, path: ["banner.bin"], payload: pattern(29344, 101) }),
+      part({ id: 1, path: ["save.dat"], payload: pattern(4096, 105), binding: "device" }),
+    ],
+  ),
+
+  // A Wii's NAND, split: a save for each title, and one more for the files that
+  // belong to none. A collection holds nothing but bundles, so those files are
+  // `aux` parts of a save with no game, each named by its path in the NAND.
+  "wii-nand-as-a-collection": bundle(map({ 0: "collection" }), [
+    nested(
+      bundle(map({ 0: "save", 1: "wii", 2: map({ 6: map({ 0: "wii", 9: "JAVE", 14: 0x000100014a415645 }) }) }), [
+        part({ path: ["savedata.bin"], payload: pattern(8192, 105) }),
+      ]),
+      { id: 0 },
+    ),
+    nested(
+      bundle(map({ 0: "save", 1: "wii" }), [
+        part({ kind: "aux", payload: pattern(512, 107), extra: new Map([[16, ["shared2", "sys", "SYSCONF"]]]) }),
+      ]),
+      { id: 1 },
+    ),
+  ]),
+
+  // A state of a Wii game. That a `wii` medium goes with the system `wii` is a
+  // rule about saves, and a state's game carries the medium as any other does.
+  "state-with-a-wii-medium": bundle(
+    map({
+      0: "state",
+      1: "wii",
+      2: map({ 6: map({ 0: "wii", 1: [], 9: "RMGE" }) }),
+      3: map({ 2: "dolphin", 4: "dolphin-emu" }),
+    }),
+    [statePart()],
   ),
 
   // Saturn keeps a save's directory entry at the head of the save's own first
@@ -1723,10 +1831,10 @@ export const invalid = {
 
   // `bound_to` comes only with `binding`, and holds only the identifiers its
   // value names: a console's for `device`, never an account's.
-  "bound-to-without-binding": bundle(map({ 0: "save", 1: "wii" }), [
+  "bound-to-without-binding": bundle(map({ 0: "save", 1: "ps3" }), [
     part({ payload: pattern(16), extra: new Map([[14, map({ 0: pattern(4, 3) })]]) }),
   ]),
-  "bound-to-naming-another-target": bundle(map({ 0: "save", 1: "wii" }), [
+  "bound-to-naming-another-target": bundle(map({ 0: "save", 1: "ps3" }), [
     part({ payload: pattern(16), binding: "device", extra: new Map([[14, map({ 1: pattern(8, 3) })]]) }),
   ]),
 
@@ -2323,6 +2431,51 @@ export const malformedStructure = {
     threeDsSdPart({ device: Buffer.from("0011223344556677", "hex") }),
   ]),
 
+  // A Wii save holds its files or one export, never both and never two: a
+  // consumer would hold two copies of one save and nothing saying which is
+  // current.
+  "wii-files-beside-an-export": bundle(map({ 0: "save", 1: "wii" }), [
+    part({ id: 0, path: ["banner.bin"], payload: pattern(29344, 101) }),
+    part({ id: 1, role: "sd", path: WII_EXPORT, payload: pattern(70912, 103) }),
+  ]),
+  "wii-two-exports": bundle(map({ 0: "save", 1: "wii" }), [
+    part({ id: 0, role: "sd", path: WII_EXPORT, payload: pattern(70912, 103) }),
+    part({
+      id: 1,
+      role: "sd",
+      path: ["private", "wii", "title", "RMGP", "data.bin"],
+      payload: pattern(70912, 107),
+    }),
+  ]),
+
+  // A game whose medium is a Wii title is a Wii game, so its save names `wii`:
+  // not another system, and not none.
+  "wii-medium-on-a-gc-save": bundle(map({ 0: "save", 1: "gc", 2: map({ 6: map({ 0: "wii" }) }) }), [
+    part({ payload: pattern(8192, 101) }),
+  ]),
+  "wii-medium-with-no-system": bundle(map({ 0: "save", 2: map({ 6: map({ 0: "wii" }) }) }), [
+    part({ path: ["banner.bin"], payload: pattern(29344, 101) }),
+  ]),
+
+  // Every file of a Wii save is one of several on a file system, so it names
+  // its place there, from NAND or from the SD card.
+  "wii-file-without-a-path": bundle(map({ 0: "save", 1: "wii" }), [part({ payload: pattern(29344, 101) })]),
+  "wii-sd-file-without-a-path": bundle(map({ 0: "save", 1: "wii" }), [
+    part({ role: "sd", payload: pattern(70912, 103) }),
+  ]),
+
+  // The NAND is storage built into the console, and a file from it still takes
+  // no role. `internal` would put it in neither form.
+  "wii-file-with-the-role-internal": bundle(map({ 0: "save", 1: "wii" }), [
+    part({ role: "internal", path: ["banner.bin"], payload: pattern(29344, 101) }),
+  ]),
+
+  // Every Wii accepts an export, whichever console signed it, so nothing binds
+  // it.
+  "wii-export-bound": bundle(map({ 0: "save", 1: "wii" }), [
+    part({ role: "sd", path: WII_EXPORT, payload: pattern(70912, 103), binding: "device" }),
+  ]),
+
   // A DS card's save is as long as one of its chips. 8314 bytes is an 8 KiB EEPROM with DeSmuME's
   // footer still on, which no card holds.
   "nds-card-wrong-size": bundle(map({ 0: "save", 1: "nds" }), [part({ payload: pattern(8314, 91) })]),
@@ -2409,7 +2562,7 @@ export const roundTrip = {
     part({ id: 0 }),
     part({ id: 1, kind: "thumbnail", payload: pattern(16, 3) }),
   ]),
-  "binding-unknown": bundle(map({ 0: "save", 1: "wii" }), [part({ binding: "region" })]),
+  "binding-unknown": bundle(map({ 0: "save", 1: "ps3" }), [part({ binding: "region" })]),
   "origin-unknown": bundle(map({ 0: "state", 3: MGBA, 9: "rewind" }), [smallStatePart()]),
   "device-kind-unknown": bundle(map({ 0: "save", 1: "gb", 3: map({ 0: "phone", 2: "io.example.app" }) }), [part()]),
 

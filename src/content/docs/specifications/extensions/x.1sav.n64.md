@@ -92,16 +92,18 @@ emulators that reverse SRAM leave EEPROM as it is.
 
 A file is not always as long as its chip. mupen64plus writes a 4 Kbit EEPROM as 512 bytes, and before 2017 wrote it as 2
 KiB. Project64 writes each chip only as far as the game has written it. Mupen64Plus-Next and ParaLLEl N64 keep every
-chip in one file, each in a [slot of fixed size](/specifications/device/#nintendo-64-files) whatever the game uses.
+chip in one file, each in a [slot of fixed size](/specifications/device/#nintendo-64-files) whatever the game uses. A
+Wii [Virtual Console title](/specifications/saves/#virtual-console-titles) keeps 256 KiB for Majora's Mask's FlashRAM.
 
-The region a file keeps for a chip is the whole file, or the chip's slot in a file that keeps several.
+The region a file keeps for a chip is the whole file, or the chip's slot in a file that keeps several. Filler is a byte
+a tool puts past a chip's end: `0xFF`, or `0xAA` in a Virtual Console title's file.
 
 - A producer **MUST** fill a payload the region left short with `0xFF`, up to its chip's length.
-- A producer **MUST NOT** make a save for a chip from a region holding anything but `0xFF` past that chip's end.
+- A producer **MUST NOT** make a save for a chip from a region holding anything but filler past that chip's end.
 
 `0xFF` is what an erased EEPROM or FlashRAM cell reads as, and what emulators format SRAM to. A region that stops early
 is not saying the rest holds anything, so the fill adds nothing a game wrote. Past the chip's end it is the other way
-round: anything but `0xFF` there is data, and a region holding it is not a save for that chip.
+round: anything but filler there is data, and a region holding it is not a save for that chip.
 
 ### Rebuilding a tool's file
 

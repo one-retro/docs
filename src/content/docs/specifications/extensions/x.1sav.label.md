@@ -36,6 +36,9 @@ On nearly every format it is in the save's payload rather than in the directory 
 - PS1 keeps its 64-byte title in the save's first block.
 - A VMU's descriptions are in the VMS header.
 - A PS2 save keeps its title in `icon.sys`.
+- A Wii save keeps a title and a subtitle in `banner.bin`, 64 bytes each of big-endian UTF-16, at `0x20` and `0x60`. The
+  subtitle is `detail`. A Virtual Console title can write a single space there, which says nothing, and a producer omits
+  it.
 - A Neo Geo game writes one into the first 20 bytes of its own data.
 
 N64 and Saturn are the exceptions: a controller pak's note table holds the note name, and a Saturn entry holds a

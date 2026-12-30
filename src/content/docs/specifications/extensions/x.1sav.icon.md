@@ -23,7 +23,7 @@ two frames or more, and every frame carries `hold_ms`: how long it shows before 
 hold per frame. A format whose frames all run at one rate gives each frame that same hold.
 
 `banner` is the wider still image a format keeps beside the icon rather than instead of it: a GameCube save's 96x32
-banner, a VMU's 72x56 eyecatch.
+banner, a Wii save's 192x64 one, a VMU's 72x56 eyecatch.
 
 ## How it shows
 
@@ -40,8 +40,8 @@ the producer does not know.
 ## Decoded to PNG
 
 A producer decodes to PNG. A PS1 icon is 4bpp against a 16-colour CLUT. A GameCube icon is RGB5A3 or CI8, depending on
-two bits in the directory entry. A VMU icon is 4bpp against a palette in the VMS header. A consumer needs none of those
-decoders to show it.
+two bits in the directory entry. A VMU icon is 4bpp against a palette in the VMS header. A Wii save's banner and its
+48x48 icon are RGB5A3, in `banner.bin`. A consumer needs none of those decoders to show it.
 
 A producer **MUST NOT** improve the picture. Scaling it up, correcting its palette, compositing a background behind
 transparency and reordering frames all produce something the card does not hold. The native bytes stay in the payload,

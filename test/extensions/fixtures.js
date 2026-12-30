@@ -378,6 +378,51 @@ export const extensions = {
     },
   },
 
+  // What a console keeps about each file and directory of a Wii save. Super
+  // Metroid on the Virtual Console keeps a directory named `nocopy`.
+  "x.1sav.wii": {
+    schema: `${DIR}/x.1sav.wii.cddl`,
+    valid: {
+      "files-and-a-directory": map({
+        0: [
+          map({ 0: ["banner.bin"], 1: 0x3c }),
+          map({ 0: ["nocopy"], 1: 0x3c }),
+          map({ 0: ["nocopy", "dummy"], 1: 0x3c }),
+          map({ 0: ["savedata.bin"], 1: 0x3c }),
+        ],
+      }),
+      // A producer with the files alone knows a directory is empty, and nothing
+      // about who may read it.
+      "empty-directory-only": map({ 0: [map({ 0: ["replay"] })] }),
+      "every-permission": map({ 0: [map({ 0: ["banner.bin"], 1: 0x3f })] }),
+      "no-permission": map({ 0: [map({ 0: ["banner.bin"], 1: 0 })] }),
+      "with-attributes": map({ 0: [map({ 0: ["banner.bin"], 1: 0x34, 2: 1 })] }),
+    },
+    invalid: {
+      // An empty map says nothing, so it is absent instead. So does an empty
+      // list.
+      empty: map({}),
+      "no-entries": map({ 0: [] }),
+      "entry-without-a-path": map({ 0: [map({ 1: 0x3c })] }),
+      // Six bits. The console's file table keeps them two bits higher, above
+      // the file's type, and a producer moves them down.
+      "permissions-as-the-file-table-keeps-them": map({ 0: [map({ 0: ["banner.bin"], 1: 0xf1 })] }),
+      // A byte of 0 is left out.
+      "attributes-of-zero": map({ 0: [map({ 0: ["banner.bin"], 1: 0x3c, 2: 0 })] }),
+      "attributes-past-a-byte": map({ 0: [map({ 0: ["banner.bin"], 1: 0x3c, 2: 256 })] }),
+      // The numbers of the owner and the group are the console's own.
+      "with-an-owner": map({ 0: [map({ 0: ["banner.bin"], 1: 0x3c, 3: 0x1000 })] }),
+      // A path is a list of segments, never text joined by "/".
+      "path-as-text": map({ 0: [map({ 0: "nocopy/dummy", 1: 0x3c })] }),
+      "path-with-a-slash-in-a-segment": map({ 0: [map({ 0: ["nocopy/dummy"], 1: 0x3c })] }),
+      "path-with-a-dot-segment": map({ 0: [map({ 0: [".", "banner.bin"], 1: 0x3c })] }),
+      "path-with-no-segment": map({ 0: [map({ 0: [], 1: 0x3c })] }),
+      // The title ID is the game's, so it is the wii medium's, not a key here.
+      "title-id": map({ 0: [map({ 0: ["banner.bin"], 1: 0x3c })], 1: 0x00010000524d4745 }),
+      "not-a-map": 1,
+    },
+  },
+
   // Which chip an N64 cartridge saves to. The one key a decoder checks, since
   // the chip fixes how long the payload beside it is.
   "x.1sav.n64": {

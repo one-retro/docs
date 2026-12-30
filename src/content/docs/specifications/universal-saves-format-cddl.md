@@ -17,7 +17,7 @@ extension key is `any` and is never checked, which is deliberate rather than a g
 whatever form its catalog publishes. A decoder checks [`x.1sav.n64`](/specifications/extensions/x.1sav.n64/) against
 that key's own schema and its payload's length, which this schema leaves to it.
 
-This schema describes v0.13 exactly. An integer key it does not list fails validation. So does a value it does not list
+This schema describes v0.14 exactly. An integer key it does not list fails validation. So does a value it does not list
 in a vocabulary the spec owns:
 
 - A shape, a part `kind`, a card `format`, a `binding`, a `device_kind` or an `origin`.
@@ -83,6 +83,12 @@ These rules are left to prose, since a schema cannot see them:
 - An `n64dd` save's RAM area being one of the lengths its [disk types](/specifications/saves/#a-64dd-disk) give.
 - An `nds` save's `save` part being as long as one of the chips a [DS game card](/specifications/saves/#a-ds-game-card)
   carries.
+- A save whose `game` has a `wii` [medium](/specifications/media/wii/) naming `wii` as its `system`.
+- No `save` part of a `wii` save having the role `internal`.
+- Each `save` part of a `wii` save with no role, or with the role `sd`, carrying a `path`, and no
+  [export](/specifications/saves/#a-wii-saves-export) carrying a `binding`.
+- A `wii` save holding one export at most, and none beside a part in the
+  [files form](/specifications/saves/#a-wii-saves-files).
 - Each name an archive map's `images` gives being an attachment in that map with an `image/` `content_type`, named once.
   Each `attachment` a file names being an attachment in that map, and each `part` a part of the same bundle.
 - An archive map's `subjects`, and each list in its `relations`, being in ascending order with nothing repeated.
