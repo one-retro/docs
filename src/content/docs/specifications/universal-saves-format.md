@@ -33,6 +33,9 @@ producer's schedule instead.
     directories, and its empty directories. [`x.1sav.n64`](/specifications/extensions/x.1sav.n64/#length) counts `0xAA`
     past a chip's end as filler in a Wii Virtual Console title's file, so a producer can make an N64 save from one.
     Media: a `wii` medium also describes a downloaded title.
+  - New: a [Triforce](/specifications/saves/#a-triforce-cabinet) arcade game's saves name `mame`. The cabinet's memory
+    is one save and each player's card another, and the cabinet with the cards in it is a device. The game's serial is
+    the six-character ID Dolphin builds, not the disc header's.
 - **0.13**, 2026-12-15.
   - Breaking: a [path](/specifications/bundle/#paths) is a list of segments rather than text joined by `/`, and no
     segment holds `/` or `\`. A consumer writes what a path names inside the folder it chose, and renames or refuses a

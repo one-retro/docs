@@ -47,6 +47,7 @@ for:
 | `controller-pak-` | N64 Controller Pak slots, one per controller port.                    |
 | `transfer-pak-`   | N64 Transfer Pak slots, one per controller port.                      |
 | `disk-`           | Sides of a disk that are written separately, in the game's own order. |
+| `ic-card-`        | IC card readers on an arcade cabinet, one per player.                 |
 
 ## Nintendo
 
@@ -87,6 +88,14 @@ for:
 | ---------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `memcard-` | `psx`, `ps2`           | Memory card slots.                                                                                                                                     |
 | `internal` | `ps3`, `psp`, `psvita` | Built-in storage: a PS3's drive, a PSP Go's flash, a PCH-2000 Vita's 1 GB. A PSP or a Vita otherwise saves to its one memory card, which is `primary`. |
+
+## Arcade
+
+| Role            | System | Socket                                                                                  |
+| --------------- | ------ | --------------------------------------------------------------------------------------- |
+| `internal`      | `mame` | The cabinet's own memory, as distinct from the cards its players bring.                 |
+| `magnetic-card` | `mame` | The magnetic card reader. A player keeps the card and takes it from cabinet to cabinet. |
+| `ic-card-`      | `mame` | IC card readers, one per player: player 1's is `ic-card-1`.                             |
 
 ## Adding a role
 

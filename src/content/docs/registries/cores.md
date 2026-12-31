@@ -143,10 +143,10 @@ slug.
 
 ## GameCube and Wii
 
-| Slug          | Core        | Kind       | Systems     | Also seen as |
-| ------------- | ----------- | ---------- | ----------- | ------------ |
-| `dolphin-emu` | dolphin-emu | `libretro` | `gc`, `wii` |              |
-| `ishiiruka`   | Ishiiruka   | `libretro` | `gc`, `wii` |              |
+| Slug          | Core        | Kind       | Systems             | Also seen as |
+| ------------- | ----------- | ---------- | ------------------- | ------------ |
+| `dolphin-emu` | dolphin-emu | `libretro` | `gc`, `wii`, `mame` |              |
+| `ishiiruka`   | Ishiiruka   | `libretro` | `gc`, `wii`         |              |
 
 ## Nintendo DS
 

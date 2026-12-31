@@ -452,6 +452,60 @@ scrambles its save memory, in `pcengine.bup`.
 - A producer that cannot tell the save memory from what the title added **MUST** carry the title's files or its export
   instead.
 
+## A Triforce cabinet
+
+The Triforce is an arcade board built on the GameCube. Its saves name `mame`, as every arcade board's do. They can be in
+three places, and each place holds a save of its own:
+
+- The cabinet's own memory holds its settings, its credits and its records.
+- A player's magnetic card holds that player's progress in F-Zero AX or a Mario Kart Arcade GP game.
+- A player's IC card does the same in Virtua Striker 4, Gekitou Pro Yakyuu and The Key of Avalon.
+
+A player takes a card from one cabinet to another, so a card is never a part of the cabinet's save. The parts of each
+save name the place by [`role`](/registries/roles/): `internal`, `magnetic-card` or `ic-card-<n>`. The cabinet's memory
+and the cards read with it are a [device](/specifications/device/), which holds each as the save it is alone, in a
+component of the same role. F-Zero AX also reads a GameCube memory card, which is a [card](/specifications/cards/) like
+any other.
+
+The cabinet's save has a `save` part for each memory it uses, told apart by `path`:
+
+| Path     | Memory                                                                                                    |
+| -------- | --------------------------------------------------------------------------------------------------------- |
+| `backup` | The baseboard's 32 KiB backup memory.                                                                     |
+| `dimm`   | The part of the media board's DIMM memory a game keeps data in, such as F-Zero AX's tables of best times. |
+
+A card's save is one `save` part with no `path`. An IC card with several chips has a part for each, in the order the
+reader numbers them, with a `path` of `chip-1`, `chip-2` and so on.
+
+A game's image holds a file, `boot.id`, with the game's code, region and maker. Dolphin builds a six-character ID from
+them, such as `GGGE6E` for F-Zero AX, and names every file it keeps for the game by it. The disc header has an ID of its
+own, which several games can share.
+
+- A producer that knows a Triforce game's ID **MUST** write the one Dolphin builds as `serial`, never the disc header's.
+
+Dolphin keeps these files in its `Triforce` folder:
+
+| File                      | Holds                                                                                    |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| `tribackup_<id>.bin`      | The backup memory.                                                                       |
+| `tridimm_<id>.bin`        | The DIMM memory. It is empty for a game that keeps nothing there.                        |
+| `tricard_<id>.bin`        | A magnetic card: one, two or three tracks of 69 bytes.                                   |
+| `tricard_<id>_slot1.bin`  | Player 1's IC card, 2 KiB when full. Player 2's is `slot2`.                              |
+| `tricard_<id>_slot1b.bin` | A second chip on player 1's IC card, and `slot1c` a third. No game makes one in Dolphin. |
+
+The folder's other files are no part of a save. `backup_<id>.bin` is one Dolphin writes and never reads back.
+`trinetcfg.bin`, `trinetctrl.bin` and `triextra.bin` are the media board's own settings, and every game shares them.
+`tricard_<id>_deck.json` is a list of cards a user writes for The Key of Avalon.
+
+Dolphin writes a save's file only as far as the game has, so any but a magnetic card's can be shorter than its memory.
+
+- A producer **MUST** carry such a file as it is, without padding, and leave out one that is empty.
+
+Dolphin gives a player with no IC card a blank one, and its file holds only the chip's serial number and its use count,
+in bytes 32 to 47.
+
+- A producer **MUST NOT** make a save from an IC card whose other bytes are all zero or absent.
+
 ## Extension keys
 
 These attach to the header, because they describe the save and travel with it:
