@@ -20,20 +20,26 @@ itself, such as the Analogue Pocket, is an app rather than a platform and is lis
 [Apps registry](/registries/apps/), so no name appears in both. MinUI is an app too: it loads cores through a frontend
 of its own, on top of a device's stock firmware.
 
+A console is a platform when an emulator runs on it, as RetroArch or a [Virtual Console](/registries/apps/) title does
+on a Wii. Its slug here is the one the [System Slugs registry](/registries/systems/) gives it. A New 3DS is `3ds` here,
+since it runs the same system software as the others.
+
 The list is **non-normative** and first-come; to add a platform, open a PR with a row, alphabetical by slug.
 
-| Slug       | Platform |
-| ---------- | -------- |
-| `android`  | Android  |
-| `arkos`    | ArkOS    |
-| `batocera` | Batocera |
-| `ios`      | iOS      |
-| `knulli`   | KNULLI   |
-| `lakka`    | Lakka    |
-| `linux`    | Linux    |
-| `macos`    | macOS    |
-| `muos`     | muOS     |
-| `onion`    | Onion    |
-| `rocknix`  | ROCKNIX  |
-| `spruce`   | spruceOS |
-| `windows`  | Windows  |
+| Slug       | Platform     |
+| ---------- | ------------ |
+| `3ds`      | Nintendo 3DS |
+| `android`  | Android      |
+| `arkos`    | ArkOS        |
+| `batocera` | Batocera     |
+| `ios`      | iOS          |
+| `knulli`   | KNULLI       |
+| `lakka`    | Lakka        |
+| `linux`    | Linux        |
+| `macos`    | macOS        |
+| `muos`     | muOS         |
+| `onion`    | Onion        |
+| `rocknix`  | ROCKNIX      |
+| `spruce`   | spruceOS     |
+| `wii`      | Wii          |
+| `windows`  | Windows      |

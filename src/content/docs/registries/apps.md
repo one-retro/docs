@@ -22,6 +22,11 @@ app it launched. MinUI is a launcher too, but it loads libretro cores through a 
 and is listed here. A producer that runs no core, such as a cartridge reader or a service, has no entry here and names
 itself in reverse-DNS.
 
+Nintendo's Virtual Console puts an older system's game in a title of its own, with an emulator inside. All these titles
+are one app here, `virtual-console`, and the console a title runs on is the [platform](/registries/platforms/). The
+app's row lists one core for each console and system. For a title whose emulator is not among them, a producer leaves
+`core` out.
+
 The **Cores** column says what the app runs. An app that loads a kind's cores lists that **Kind** from the
 [Emulator Cores registry](/registries/cores/). An app that ships its own builds lists their core slugs, and Provenance,
 which does both, lists both. A standalone emulator lists its one engine, which usually shares its slug (`duckstation`
@@ -61,5 +66,6 @@ The list is **non-normative** and first-come; to add an app, open a PR with a ro
 | `sameboy`            | SameBoy             | `sameboy`                                                                                                                                                                                                                                                                       |
 | `simple64`           | simple64            | `simple64`                                                                                                                                                                                                                                                                      |
 | `snes9x`             | Snes9x              | `snes9x`                                                                                                                                                                                                                                                                        |
+| `virtual-console`    | Virtual Console     | `3ds-vc-snes`, `wii-vc-n64`, `wii-vc-snes`                                                                                                                                                                                                                                      |
 | `visualboyadvance-m` | VisualBoyAdvance-M  | `vba-m`                                                                                                                                                                                                                                                                         |
 | `vita3k`             | Vita3K              | `vita3k`                                                                                                                                                                                                                                                                        |

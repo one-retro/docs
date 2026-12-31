@@ -190,7 +190,7 @@ and on a state's `core` or `app` to load it.
 | 3   | `app_version`      | text | Version of `app`, in whatever scheme that app uses.                                                                                                                                                                                                                                                                           |
 | 4   | `core`             | text | The emulator core `app` ran to produce the bytes, for an app that runs one. Either a slug from the [Emulator Cores registry](/registries/cores/) (`"mgba"`), or, for a core with no entry, a reverse-DNS name.                                                                                                                |
 | 5   | `core_version`     | text | Version of `core`, in whatever scheme that core uses. A libretro core reports it as `library_version`.                                                                                                                                                                                                                        |
-| 6   | `platform`         | text | The operating system or firmware `app` ran on: a handheld firmware such as muOS, or a general-purpose system such as Windows. Either a slug from the [Platforms registry](/registries/platforms/) (`"muos"`), or, for a platform with no entry, a reverse-DNS name.                                                           |
+| 6   | `platform`         | text | The operating system or firmware `app` ran on: a handheld firmware such as muOS, a console's such as the Wii's, or a general-purpose system such as Windows. Either a slug from the [Platforms registry](/registries/platforms/) (`"muos"`), or, for a platform with no entry, a reverse-DNS name.                            |
 | 7   | `platform_version` | text | Version of `platform`, in whatever scheme that platform uses.                                                                                                                                                                                                                                                                 |
 | 8   | `utc_offset`       | int  | Seconds east of UTC of the scale this producer's clock anchors are on, so an anchor minus this is the instant. Absent unless the producer knows that scale is not UTC. See [The scale of a clock's anchor](#the-scale-of-a-clocks-anchor).                                                                                    |
 
@@ -253,13 +253,13 @@ a producer writes is on the same scale.
 producer. `app`, `core` and `platform` above are the opposite case: they name somebody's software, so its owner mints a
 name where the registry has none.
 
-| Value              | Meaning                                                                                                   |
-| ------------------ | --------------------------------------------------------------------------------------------------------- |
-| `console`          | Real console hardware writing its own save: a PS2 to its memory card, an N64 to a Transfer Pak cartridge. |
-| `emulator`         | A software emulator or emulator front-end.                                                                |
-| `cartridge-reader` | Hardware that reads a physical cartridge or memory card (Epilogue GB Operator, GBxCart RW, Sanni reader). |
-| `flashcart`        | A flash cartridge that carries saves on real hardware (EverDrive, EZ-Flash).                              |
-| `service`          | A server-side producer, such as a sync or conversion service.                                             |
+| Value              | Meaning                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `console`          | Real console hardware writing its own save: a PS2 to its memory card, an N64 to a Transfer Pak cartridge.           |
+| `emulator`         | A software emulator or emulator front-end, including one that runs on a console, as a Virtual Console title's does. |
+| `cartridge-reader` | Hardware that reads a physical cartridge or memory card (Epilogue GB Operator, GBxCart RW, Sanni reader).           |
+| `flashcart`        | A flash cartridge that carries saves on real hardware (EverDrive, EZ-Flash).                                        |
+| `service`          | A server-side producer, such as a sync or conversion service.                                                       |
 
 #### `card` (map)
 

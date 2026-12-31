@@ -12,9 +12,11 @@ is an [app](/registries/apps/). The registry covers four kinds:
   (`NES_MiSTer`), which derives to `nes-mister`; the `MiSTer` suffix namespaces the slug on its own.
 - **`openfpga`** — Analogue Pocket openFPGA cores. The canonical name is the `Author.Platform` folder the core installs
   to on the SD card, so the slug carries its author.
-- **`standalone`** — engines that ship as emulators of their own, such as Mednafen. The canonical name is the name the
-  emulator goes by. An engine whose libretro build reports that same name, such as mGBA, is listed as `libretro`
-  instead; one whose libretro build has since been renamed, such as PCSX2, stays here.
+- **`standalone`** — engines that ship as emulators of their own, such as Mednafen, or inside a Virtual Console title.
+  The canonical name is the name the emulator goes by. An engine whose libretro build reports that same name, such as
+  mGBA, is listed as `libretro` instead; one whose libretro build has since been renamed, such as PCSX2, stays here. A
+  Virtual Console emulator with no public name is named for its console, `VC` and the system it runs, as in
+  `Wii VC SNES`. Each title carries a copy, and all the copies for one console and system are one core here.
 
 The slug is what a producer writes in the Universal Saves Format's [`source.core`](/specifications/bundle/#source-map)
 field when a save was produced by that core, beside the app that ran it in `source.app`. A producer names a listed core
@@ -71,27 +73,29 @@ slug.
 
 ## SNES
 
-| Slug                             | Core                           | Kind       | Systems                               | Also seen as            |
-| -------------------------------- | ------------------------------ | ---------- | ------------------------------------- | ----------------------- |
-| `agg23-snes`                     | agg23.SNES                     | `openfpga` | `snes`                                | `agg23.SNES_Analogizer` |
-| `beetle-supafaust`               | Beetle Supafaust               | `libretro` | `snes`                                |                         |
-| `bsnes`                          | bsnes                          | `libretro` | `snes`, `satellaview`, `sufami-turbo` |                         |
-| `bsnes2014`                      | bsnes2014                      | `libretro` | `snes`, `satellaview`, `sufami-turbo` |                         |
-| `bsnes-hd-beta`                  | bsnes-hd beta                  | `libretro` | `snes`, `satellaview`, `sufami-turbo` |                         |
-| `bsnes-jg`                       | bsnes-jg                       | `libretro` | `snes`, `satellaview`, `sufami-turbo` |                         |
-| `bsnes-mercury`                  | bsnes-mercury                  | `libretro` | `snes`, `satellaview`, `sufami-turbo` |                         |
-| `chimerasnes`                    | ChimeraSNES                    | `libretro` | `snes`, `satellaview`, `sufami-turbo` |                         |
-| `higan-super-famicom`            | higan (Super Famicom)          | `libretro` | `snes`, `gb`, `gbc`                   |                         |
-| `higan-super-famicom-balanced`   | higan (Super Famicom Balanced) | `libretro` | `snes`, `gb`, `gbc`                   |                         |
-| `mednafen-bsnes`                 | Mednafen bSNES                 | `libretro` | `snes`, `sufami-turbo`                |                         |
-| `mesen-s`                        | Mesen-S                        | `libretro` | `snes`, `satellaview`                 |                         |
-| `snes9x`                         | Snes9x                         | `libretro` | `snes`, `satellaview`, `sufami-turbo` |                         |
-| `snes9x-2002`                    | Snes9x 2002                    | `libretro` | `snes`, `satellaview`, `sufami-turbo` |                         |
-| `snes9x-2005`                    | Snes9x 2005                    | `libretro` | `snes`, `satellaview`, `sufami-turbo` |                         |
-| `snes9x-2005-plus`               | Snes9x 2005 Plus               | `libretro` | `snes`, `satellaview`, `sufami-turbo` |                         |
-| `snes9x-2010`                    | Snes9x 2010                    | `libretro` | `snes`, `satellaview`, `sufami-turbo` |                         |
-| `snes-mister`                    | SNES_MiSTer                    | `mister`   | `snes`, `satellaview`, `sufami-turbo` | `SNES`                  |
-| `timboettiger-pro-action-replay` | timboettiger.Pro Action Replay | `openfpga` | `snes`                                |                         |
+| Slug                             | Core                           | Kind         | Systems                               | Also seen as            |
+| -------------------------------- | ------------------------------ | ------------ | ------------------------------------- | ----------------------- |
+| `3ds-vc-snes`                    | 3DS VC SNES                    | `standalone` | `snes`                                |                         |
+| `agg23-snes`                     | agg23.SNES                     | `openfpga`   | `snes`                                | `agg23.SNES_Analogizer` |
+| `beetle-supafaust`               | Beetle Supafaust               | `libretro`   | `snes`                                |                         |
+| `bsnes`                          | bsnes                          | `libretro`   | `snes`, `satellaview`, `sufami-turbo` |                         |
+| `bsnes2014`                      | bsnes2014                      | `libretro`   | `snes`, `satellaview`, `sufami-turbo` |                         |
+| `bsnes-hd-beta`                  | bsnes-hd beta                  | `libretro`   | `snes`, `satellaview`, `sufami-turbo` |                         |
+| `bsnes-jg`                       | bsnes-jg                       | `libretro`   | `snes`, `satellaview`, `sufami-turbo` |                         |
+| `bsnes-mercury`                  | bsnes-mercury                  | `libretro`   | `snes`, `satellaview`, `sufami-turbo` |                         |
+| `chimerasnes`                    | ChimeraSNES                    | `libretro`   | `snes`, `satellaview`, `sufami-turbo` |                         |
+| `higan-super-famicom`            | higan (Super Famicom)          | `libretro`   | `snes`, `gb`, `gbc`                   |                         |
+| `higan-super-famicom-balanced`   | higan (Super Famicom Balanced) | `libretro`   | `snes`, `gb`, `gbc`                   |                         |
+| `mednafen-bsnes`                 | Mednafen bSNES                 | `libretro`   | `snes`, `sufami-turbo`                |                         |
+| `mesen-s`                        | Mesen-S                        | `libretro`   | `snes`, `satellaview`                 |                         |
+| `snes9x`                         | Snes9x                         | `libretro`   | `snes`, `satellaview`, `sufami-turbo` |                         |
+| `snes9x-2002`                    | Snes9x 2002                    | `libretro`   | `snes`, `satellaview`, `sufami-turbo` |                         |
+| `snes9x-2005`                    | Snes9x 2005                    | `libretro`   | `snes`, `satellaview`, `sufami-turbo` |                         |
+| `snes9x-2005-plus`               | Snes9x 2005 Plus               | `libretro`   | `snes`, `satellaview`, `sufami-turbo` |                         |
+| `snes9x-2010`                    | Snes9x 2010                    | `libretro`   | `snes`, `satellaview`, `sufami-turbo` |                         |
+| `snes-mister`                    | SNES_MiSTer                    | `mister`     | `snes`, `satellaview`, `sufami-turbo` | `SNES`                  |
+| `timboettiger-pro-action-replay` | timboettiger.Pro Action Replay | `openfpga`   | `snes`                                |                         |
+| `wii-vc-snes`                    | Wii VC SNES                    | `standalone` | `snes`                                |                         |
 
 ## Game Boy family
 
@@ -135,6 +139,7 @@ slug.
 | `parallel-n64`     | ParaLLEl N64     | `libretro`   | `n64`, `n64dd` |              |
 | `project64`        | Project64        | `standalone` | `n64`, `n64dd` |              |
 | `simple64`         | simple64         | `standalone` | `n64`          |              |
+| `wii-vc-n64`       | Wii VC N64       | `standalone` | `n64`          |              |
 
 ## GameCube and Wii
 

@@ -434,9 +434,14 @@ Some games keep files of their own on the SD card, beside the save in NAND. Supe
 A Virtual Console title runs another system's game, and keeps that system's save memory in one of its own files. A
 producer can carry either:
 
-- The save memory alone, taken out of the file, is the other system's save, and follows that system's rules. A Wii is
-  only its [`source`](/specifications/bundle/#source-map).
+- The save memory alone, taken out of the file, is the other system's save, and follows that system's rules. Only its
+  [`source`](/specifications/bundle/#source-map) mentions the Wii.
 - The title's files, or its export, are a `wii` save, since a Wii is what loads them.
+
+The save memory's `source` names the emulator that wrote it. Its `device_kind` is `emulator`, its `app` is
+`virtual-console` and its `platform` is `wii`. Its `core` is `wii-vc-snes` for a Super NES title, and `wii-vc-n64` for a
+Nintendo 64 one. For any other system, a producer leaves `core` out unless the
+[Emulator Cores registry](/registries/cores/) lists the emulator.
 
 A Super NES title keeps the cartridge's SRAM as it is, in `savedata.bin`. A Nintendo 64 title keeps its cartridge's chip
 in the order the console reads it, in a file named for the cartridge's game code, not the title's. `RAM_NZLP` is SRAM.
